@@ -765,11 +765,11 @@ body.is-dragging .col,body.is-dragging .qbox{outline:1.5px dashed color-mix(in s
 }
 
 /* =====================================================================
-   Quote hằng ngày nằm trong banner (vòng 8), trong một khung chìm riêng.
-   Luôn hiện đủ chữ: JS chọn cỡ chữ lớn nhất để câu nằm gọn trong 2 dòng (điện thoại 3 dòng);
-   câu quá dài thì khung cao thêm, không bao giờ cắt chữ.
-   Máy tính: [ngày] [quote] [tổng thời gian]; banner hẹp thì quote xuống hàng riêng (.q-stack).
-   Điện thoại: quote ở hàng trên cùng; khi cuộn, hàng quote trượt khuất, ngày + tổng thời gian vẫn dính trên đầu.
+   Quote hằng ngày nằm trong banner, luôn hiện đủ chữ, không bao giờ cắt (cỡ chữ do fitQuote chọn).
+   Máy tính: [ngày] [quote] [tổng thời gian], nằm thẳng trên nền banner, không khung, nổi bật bằng màu vàng.
+   Banner cao CỐ ĐỊNH dù câu dài hay ngắn: câu dài thì chữ nhỏ lại. Cửa sổ dưới 1340px viết gọn dần phần ngày để nhường chỗ;
+   dưới 1060px quote có hàng riêng, cũng cao cố định.
+   Điện thoại: quote ở hàng trên cùng, trong khung chìm; khi cuộn, hàng quote trượt khuất, ngày + tổng thời gian vẫn dính trên đầu.
    ===================================================================== */
 .today-btn.is-today{display:none}
 .daybar .daily-quote{
@@ -790,11 +790,24 @@ body.is-dragging .col,body.is-dragging .qbox{outline:1.5px dashed color-mix(in s
   .daybar .counter{flex:0 0 auto;min-width:0;max-width:none;gap:8px}
   .daybar .counter .c-bar{flex:0 0 64px;height:7px;min-width:0}
   .daybar .counter .c-free{padding:2px 9px}
-  .daybar.q-stack .daily-quote{order:3;flex:1 1 100%}
+  .daybar{--bn-a:#1E7748;--bn-quote:#FFE79A}      /* mép trái đậm hơn chút để chữ vàng đạt 4.5:1 ở mọi chỗ */
+  [data-theme="dark"] .daybar{--bn-a:#1E5E3D;--bn-quote:#FBE3A0}
+  .daybar .daily-quote,[data-theme="dark"] .daybar .daily-quote{padding:0 4px;border-radius:0;background:none;box-shadow:none;color:var(--bn-quote);line-height:1.3;text-wrap:balance}
+  .daybar .daily-quote .quote-english{font-weight:400}
+  .daybar .daily-quote .quote-source{color:rgba(255,255,255,.9)}
+  .daybar.q-stack .daily-quote{order:3;flex:1 1 100%;min-height:28px;align-content:center}
 }
-@media (min-width:761px) and (max-width:959px){
-  .daybar .day-pick .wd-l,.daybar .day-pick .yr{display:none}
+@media (min-width:761px) and (max-width:1339px){
+  .daybar .day-pick .yr{display:none}
+}
+@media (min-width:761px) and (max-width:1279px){
+  .daybar .day-pick .wd-l{display:none}
   .daybar .day-pick .wd-s{display:inline}
+  .daybar .counter .c-bar,.daybar .day-pick .rel.is-other{display:none}
+}
+@media (min-width:761px) and (max-width:1059px){
+  .daybar{row-gap:6px}
+  .daybar .daily-quote{order:3;flex:1 1 100%;min-height:28px;align-content:center}
 }
 @media (max-width:760px){
   .daybar{top:calc(0px - var(--qh,0px))}
@@ -805,6 +818,53 @@ body.is-dragging .col,body.is-dragging .qbox{outline:1.5px dashed color-mix(in s
 /* Kéo đổi thứ tự trong cùng buổi: ô mờ của thẻ đang kéo đứng đúng chỗ sẽ thả, viền nét đứt xanh */
 .col-list > .task.drag-ghost{opacity:1;background:color-mix(in srgb,var(--blue) 7%,var(--surface));border:1.5px dashed color-mix(in srgb,var(--blue) 55%,var(--line));box-shadow:none}
 .col-list > .task.drag-ghost > *{opacity:.35}
+
+/* Thẻ ở các buổi (vòng 9, máy tính): giờ bắt đầu + thời lượng nằm bên trái tên việc, trong một cột rộng cố định
+   để tên việc luôn thẳng hàng; thẻ chưa có giờ lẫn thời lượng vẫn chừa đúng chỗ đó. Điện thoại giữ giờ bên phải. */
+@media (min-width:761px){
+  .task,.task .task-body{gap:8px}
+  .task .task-when{order:-1;width:37px;align-items:flex-start}
+  .task .task-title:only-child{margin-left:45px}
+}
+/* Ba cột hẹp: hai nút xếp chồng ở mép phải để tên việc không bị bóp */
+@media (min-width:981px) and (max-width:1179px){
+  .task{position:relative}
+  .task .task-kr{position:absolute;right:9px;top:3px;width:22px;height:22px;margin:0}
+  .task .task-play{align-self:flex-end;width:22px;height:22px;margin-bottom:3px}
+}
+
+/* =====================================================================
+   Gắn công việc vào Key Result ngay trên thẻ (vòng 9, máy tính): nút bia ngắm + danh sách chọn nhỏ.
+   Tím = màu của Key Result trên sơ đồ. Điện thoại dùng dòng Key Result trong form công việc.
+   ===================================================================== */
+.task-kr{display:none}
+@media (min-width:761px){
+  .task-kr{
+    flex:0 0 auto;display:grid;place-items:center;width:26px;height:26px;margin:0 -4px;padding:0;
+    border:0;border-radius:50%;background:none;color:color-mix(in srgb,var(--muted) 72%,var(--surface));
+  }
+  .task-kr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4}
+  .task-kr.on{background:var(--lv3-soft);color:var(--lv3)}
+  .task-kr.on .dot{fill:currentColor}
+  .task-kr:hover,.is-picking .task-kr{background:var(--lv3);color:#fff}
+  [data-theme="dark"] .task-kr:hover,[data-theme="dark"] .is-picking .task-kr{color:#16152E}
+  .task.is-picking{border-color:var(--lv3)!important}
+  /* Hàng chờ: nút hiện cạnh ⚡ khi rê chuột, tên việc tự rút lại nhường chỗ */
+  .qchip .task-kr{position:absolute;right:32px;top:50%;width:24px;height:24px;margin:0;transform:translateY(-50%);display:none}
+  .qbox .qchip:hover .task-kr,.qbox .qchip.is-picking .task-kr,.qbox .qchip.is-picking .qchip-go{display:grid;place-items:center}
+  .qbox .qchip:hover,.qbox .qchip.is-picking{padding-right:62px}
+  .qbox .qchip:hover .task-when,.qbox .qchip.is-picking .task-when{display:none}
+  .qbox .qchip.is-picking{background:var(--tray-card);border-color:var(--lv3)}
+  .qchip.drag-float .task-kr{display:none}
+}
+.kr-pop{width:348px;max-width:calc(100vw - 16px);max-height:min(540px,calc(100vh - 24px));overflow-y:auto;overscroll-behavior:contain}
+.kr-pop .kp-g{padding:10px 10px 4px;font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr-pop .kp-g:first-child{padding-top:5px}
+.kr-pop button{font-size:13px;line-height:1.36}
+.kr-pop .kp-name{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.kr-pop .kp-pct{flex:0 0 auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.kr-pop .kp.on{background:var(--lv3-soft);font-weight:700}
+.kr-pop .kp.on .kp-pct::after{content:'✓';margin-left:6px;font-weight:800;color:var(--lv3)}
 
 /* ============ CHIẾN LƯỢC: trang chủ (box), sơ đồ cây, box sửa bên phải ============ */
 :root{--dots:#E8D7BF;--edge:#D3BEA0;--map-bg:#FBF4E8;--map-card:#FFFFFF}
@@ -3343,9 +3403,15 @@ async function deleteNode(node){
 }
 
 // ----- Menu ⋯ -----
-function closePop(){ $('pop').hidden = true; }
+function closePop(){
+  const pop = $('pop');
+  if(pop.hidden) return;                                // được gọi cả khi cuộn trang
+  pop.hidden = true;
+  document.querySelector('.is-picking')?.classList.remove('is-picking');
+}
 function showPop(items, anchor){
   const pop = $('pop');
+  pop.className = 'pop'; pop.style.maxHeight = '';
   pop.innerHTML = items.map((it, k) => it ? `<button type="button" role="menuitem" data-k="${k}" class="${it[2] || ''}">${esc(it[0])}</button>` : '<hr>').join('');
   pop.hidden = false;
   pop.onclick = e => {
@@ -3384,7 +3450,7 @@ function openStrategyMenu(root, anchor){
   items.push(null, ['Xoá chiến lược', run(deleteNode), 'danger']);
   showPop(items, anchor);
 }
-document.addEventListener('pointerdown', e => { if(!$('pop').hidden && !e.target.closest('#pop, [data-smp-menu], [data-st-menu]')) closePop(); });
+document.addEventListener('pointerdown', e => { if(!$('pop').hidden && !e.target.closest('#pop, [data-smp-menu], [data-st-menu], [data-kr-pick]')) closePop(); });
 window.addEventListener('scroll', closePop, {passive:true});
 const autosizePanel = () => stPanel.querySelectorAll('textarea').forEach(autosize);
 // Phông web tải xong sau lần vẽ đầu → đo lại chữ trong thẻ sơ đồ và box.
@@ -3468,24 +3534,26 @@ function seedExample(){
 
 // ----- Chọn Key Result trong form công việc: nhãn ngắn, chỉ hiện cấp gần nhất -----
 const clip = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+// Các Key Result theo nhóm milestone, đúng thứ tự trên sơ đồ: [{label, title, krs}]
+function krGroups(){
+  const roots = childrenOf(null), out = [];
+  roots.forEach(root => childrenOf(root.id).forEach(goal => childrenOf(goal.id).forEach(ms => {
+    const krs = childrenOf(ms.id);
+    if(!krs.length) return;
+    const prefix = roots.length > 1 ? `${clip(nodeName(root), 18)} › ` : '';
+    out.push({krs, title:nodeName(ms), label:`${prefix}${nodeCodeShort(goal, 1)} › ${nodeCodeShort(ms, 2)} · ${clip(nodeName(ms), 42)}`});
+  })));
+  return out;
+}
 function krOptionsHtml(selectedId){
-  let html = '<option value="">Không gắn</option>';
-  const roots = childrenOf(null);
-  let listed = false;
-  roots.forEach(root => {
-    childrenOf(root.id).forEach(goal => {
-      childrenOf(goal.id).forEach(ms => {
-        const krs = childrenOf(ms.id);
-        if(!krs.length) return;
-        const prefix = roots.length > 1 ? `${clip(nodeName(root), 18)} › ` : '';
-        html += `<optgroup label="${esc(`${prefix}${nodeCodeShort(goal, 1)} › ${nodeCodeShort(ms, 2)} · ${clip(nodeName(ms), 42)}`)}">`;
-        krs.forEach(kr => {
-          if(kr.id === selectedId) listed = true;
-          html += `<option value="${esc(kr.id)}" title="${esc(nodeName(kr))}">${esc(`${nodeCodeShort(kr, 3)} · ${clip(nodeName(kr), 58)}`)}</option>`;
-        });
-        html += '</optgroup>';
-      });
+  let html = '<option value="">Không gắn</option>', listed = false;
+  krGroups().forEach(g => {
+    html += `<optgroup label="${esc(g.label)}">`;
+    g.krs.forEach(kr => {
+      if(kr.id === selectedId) listed = true;
+      html += `<option value="${esc(kr.id)}" title="${esc(nodeName(kr))}">${esc(`${nodeCodeShort(kr, 3)} · ${clip(nodeName(kr), 58)}`)}</option>`;
     });
+    html += '</optgroup>';
   });
   // Việc đang gắn vào một mục không còn là KR (sau khi đổi tầng) -> vẫn giữ được liên kết.
   const cur = nodeById(selectedId);
@@ -3593,46 +3661,118 @@ function taskTip(a){
   const when = [s !== null ? a.startTime + (dur ? '–' + minutesToClock(Math.min(s + dur, MINUTES_PER_DAY)) : '') : '', dur ? fmtMins(dur) : ''].filter(Boolean).join(' · ');
   return a.title + (when ? '\n' + when : '');
 }
+// ----- Gắn công việc vào Key Result ngay trên thẻ (máy tính) -----
+// Nút bia ngắm: tím, tâm đặc = đã gắn; xám, tâm rỗng = chưa gắn. Thẻ không ghi tên Key Result ra ngoài, chỉ hiện khi rê chuột.
+// Điện thoại không có nút này: gắn ở dòng Key Result trong form công việc.
+function krPickHtml(a){
+  const kr = nodeById(a.krId), tip = kr ? `${nodeCodeShort(kr)} · ${nodeName(kr)}` : 'Gắn vào Key Result';
+  return `<button type="button" class="task-kr${kr ? ' on' : ''}" data-kr-pick title="${esc(tip)}" aria-label="${esc(kr ? `Key Result: ${tip}` : tip)}" aria-haspopup="menu"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><circle class="dot" cx="8" cy="8" r="2.6"/></svg></button>`;
+}
+function krPickerHtml(selectedId){
+  const cur = nodeById(selectedId);
+  let listed = false;
+  const row = kr => {
+    const on = kr.id === selectedId;
+    if(on) listed = true;
+    return `<button type="button" role="menuitemradio" aria-checked="${on}" class="kp${on ? ' on' : ''}" data-kr="${esc(kr.id)}" title="${esc(nodeName(kr))}">${lvlChip(kr, levelOf(kr), true)}<span class="kp-name">${esc(nodeName(kr))}</span><span class="kp-pct">${pctText(progressOf(kr).pct)}</span></button>`;
+  };
+  beginProgressPass();
+  let html = krGroups().map(g => `<div class="kp-g" title="${esc(g.title)}">${esc(g.label)}</div>${g.krs.map(row).join('')}`).join('');
+  if(cur && !listed) html = row(cur) + html;          // việc đang gắn vào một mục không còn là KR (sau khi đổi tầng)
+  endProgressPass();
+  if(!html) return '<button type="button" role="menuitem" data-kp-new>Tạo Key Result ở Chiến lược</button>';
+  return html + (cur ? '<hr><button type="button" role="menuitem" data-kr="">Bỏ gắn</button>' : '');
+}
+function openKrPicker(id, anchor){
+  const a = findAct(id), pop = $('pop'), card = anchor.closest('.task, .qchip');
+  if(!a) return;
+  const again = !pop.hidden && card?.classList.contains('is-picking');
+  closePop();
+  if(again) return;                                     // bấm lại đúng nút đó thì đóng
+  pop.className = 'pop kr-pop';
+  pop.innerHTML = krPickerHtml(a.krId);
+  pop.onclick = e => {
+    const b = e.target.closest('button');
+    if(!b) return;
+    closePop();
+    if('kpNew' in b.dataset) go('strategy');
+    else linkTask(id, b.dataset.kr || null);
+  };
+  card?.classList.add('is-picking');
+  pop.style.maxHeight = '';
+  pop.hidden = false;
+  // Mở phía còn đủ chỗ; danh sách dài hơn chỗ trống thì cuộn trong chính nó, không che thẻ đang chọn.
+  const r = anchor.getBoundingClientRect(), below = window.innerHeight - r.bottom - 12, above = r.top - 12;
+  const up = pop.offsetHeight > below && above > below;
+  if(pop.offsetHeight > (up ? above : below)) pop.style.maxHeight = (up ? above : below) + 'px';
+  pop.style.left = Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, r.right - pop.offsetWidth)) + 'px';
+  pop.style.top = (up ? r.top - pop.offsetHeight - 4 : r.bottom + 4) + 'px';
+  const on = pop.querySelector('.on');
+  pop.scrollTop = on ? on.offsetTop - pop.clientHeight / 2 + on.offsetHeight / 2 : 0;
+  (on || pop.querySelector('button')).focus({preventScroll:true});
+}
+// Gắn hoặc bỏ gắn. Tiến độ, sơ đồ chiến lược và nhóm trong hàng chờ đều tính từ krId nên tự khớp theo.
+function linkTask(id, krId){
+  const a = findAct(id), kr = nodeById(krId);
+  if(!a) return;
+  if(krId && !kr){ toast('Key Result này vừa bị xoá ở thiết bị khác.'); return; }
+  if((a.krId || null) === (krId || null)) return;
+  a.krId = krId || null;
+  save();
+  renderAll(true);
+  flashTask(id);
+  toast(kr ? `Đã gắn vào ${nodeCodeShort(kr)} · ${clip(nodeName(kr), 44)}.` : 'Đã bỏ gắn Key Result.', {action:'Hoàn tác', onAction:undoLastChange});
+}
 function taskCardHtml(a){
   const done = isCompleted(a);
   return `<div class="task ${done ? 'done' : ''}" data-id="${esc(a.id)}">
     <input type="checkbox" class="task-check" data-complete ${done ? 'checked' : ''} aria-label="Hoàn thành">
     <div class="task-body" title="${esc(taskTip(a))}"><span class="task-title">${esc(a.title)}</span>${taskWhenHtml(a)}</div>
+    ${krPickHtml(a)}
     <button type="button" class="task-play" data-play title="Bắt đầu tập trung" aria-label="Bắt đầu tập trung">▶</button>
   </div>`;
 }
 // ----- Quote trên banner: luôn hiện đủ chữ, không bao giờ cắt -----
-// Máy tính: quote nằm giữa ngày và tổng thời gian nếu chỗ giữa rộng ≥ 260px và câu gọn trong tối đa 3 dòng
-// (chọn cỡ chữ lớn nhất, ưu tiên 2 dòng); không thì quote xuống hàng riêng của banner (.q-stack).
+// Máy tính: banner cao cố định dù câu dài hay ngắn. Quote nằm giữa ngày và tổng thời gian; chọn cỡ chữ lớn nhất
+// để câu gọn trong chiều cao của hàng đó (câu rất dài ở cửa sổ hẹp thì thành 3 dòng khít hơn). Cửa sổ dưới 1060px:
+// quote có hàng riêng, cũng cao cố định. .q-stack chỉ là đường lùi khi chỗ giữa vẫn không đủ (vd. phông chữ lạ).
 // Điện thoại: quote là hàng trên cùng của banner, tối đa 3 dòng; --qh = chiều cao hàng này để khi cuộn
 // nó trượt khuất, còn ngày + tổng thời gian dính trên đầu.
 const QUOTE_SIZES = [13.5, 13, 12.5, 12, 11.5];
+const QUOTE_ROW_H = 28;
 const phoneMQ = window.matchMedia('(max-width:760px)');
+const quoteRowMQ = window.matchMedia('(min-width:761px) and (max-width:1059px)');
 let quoteFitKey = '';
 function fitQuote(force){
   const el = $('dailyQuote'), bar = el && el.closest('.daybar');
   if(!bar) return;
   if(!el.firstChild || !bar.offsetWidth){ bar.classList.remove('q-stack'); bar.style.removeProperty('--qh'); quoteFitKey = ''; return; }
-  const phone = phoneMQ.matches, bs = getComputedStyle(bar);
+  const phone = phoneMQ.matches, row = quoteRowMQ.matches, bs = getComputedStyle(bar);
   const inner = bar.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
   const nav = bar.querySelector('.day-nav'), counter = bar.querySelector('.counter');
-  const room = phone ? 0 : inner - (nav ? nav.offsetWidth : 0) - (counter ? counter.offsetWidth : 0) - 2 * (parseFloat(bs.columnGap) || 0);
-  const key = `${phone}|${Math.round(inner)}|${Math.round(room)}|${el.textContent}`;
+  const rowH = Math.max(nav.offsetHeight, counter.offsetHeight);
+  const key = [phone, row, Math.round(inner), nav.offsetWidth, counter.offsetWidth, rowH, el.textContent].join('|');
   if(force || key !== quoteFitKey){
     quoteFitKey = key;
-    const qs = getComputedStyle(el), pad = parseFloat(qs.paddingTop) + parseFloat(qs.paddingBottom);
-    const lines = fs => { el.style.fontSize = fs + 'px'; return Math.round((el.offsetHeight - pad) / (fs * 1.38)); };
-    const fit = maxes => { for(const max of maxes) for(const fs of QUOTE_SIZES) if(lines(fs) <= max) return true; return false; };
+    const height = (fs, lh='') => { el.style.fontSize = fs + 'px'; el.style.lineHeight = lh; return el.getBoundingClientRect().height; };
     bar.classList.remove('q-stack');
-    if(phone) fit([3, 4, 6, 99]);
-    else if(!(room >= 260 && fit([2, 3]))){ bar.classList.add('q-stack'); fit([2, 3, 4, 6, 99]); }
+    if(phone){
+      const qs = getComputedStyle(el), pad = parseFloat(qs.paddingTop) + parseFloat(qs.paddingBottom);
+      const lines = fs => Math.round((height(fs) - pad) / (fs * 1.38));
+      [3, 4, 6, 99].some(max => QUOTE_SIZES.some(fs => lines(fs) <= max));
+    }else{
+      // Ưu tiên gọn một dòng nếu chỉ cần nhỏ đi chút ít, rồi tới cỡ chữ lớn nhất vừa chiều cao.
+      const fit = h => [13.5, 13, 12.5].some(fs => height(fs) < fs * 2) || [...QUOTE_SIZES, 11, 10.5, 10].some(fs => height(fs) <= h + .5) || height(10, 1.16) <= h + .5;
+      if(row) fit(QUOTE_ROW_H);
+      else if(!fit(rowH)){ bar.classList.add('q-stack'); fit(QUOTE_ROW_H); }
+    }
   }
   if(phone) bar.style.setProperty('--qh', `${el.offsetHeight + (parseFloat(bs.rowGap) || 0)}px`);
   else bar.style.removeProperty('--qh');
 }
 if('ResizeObserver' in window) new ResizeObserver(() => fitQuote()).observe($('dailyQuote'));
 window.addEventListener('resize', () => fitQuote());
-phoneMQ.addEventListener?.('change', () => fitQuote(true));
+[phoneMQ, quoteRowMQ].forEach(mq => mq.addEventListener?.('change', () => fitQuote(true)));
 document.fonts?.ready?.then(() => fitQuote(true));
 
 function renderPlan(){
@@ -3643,6 +3783,7 @@ function renderPlan(){
   const rel = t === today ? 'Hôm nay' : t === addDays(today,1) ? 'Ngày mai' : t === addDays(today,-1) ? 'Hôm qua' : '';
   $('dayRel').textContent = rel;
   $('dayRel').hidden = !rel;
+  $('dayRel').classList.toggle('is-other', t !== today);
   $('dayInput').value = t;
   $('dayToday').classList.toggle('is-today', t === today);
   const q = dailyQuote(t);
@@ -3712,6 +3853,7 @@ function pickLanes(all, limit){
 function qchipHtml(a){
   return `<div class="qchip" data-id="${esc(a.id)}" title="${esc(taskTip(a))}">
     <span class="task-title">${esc(a.title)}</span>${taskWhenHtml(a)}
+    ${krPickHtml(a)}
     <button type="button" class="qchip-go" data-q-go title="Xếp lịch nhanh: vào giờ trống sớm nhất của ${esc(planDayWord(viewDate))}" aria-label="Xếp lịch nhanh">⚡<span class="qchip-go-t"> Xếp lịch</span></button>
   </div>`;
 }
@@ -3804,6 +3946,8 @@ $('queue').addEventListener('click', e => {
   const chip = e.target.closest('.qchip[data-id]');
   if(!chip) return;
   if(e.target.closest('[data-q-go]')){ autoSchedule(chip.dataset.id); return; }
+  const pick = e.target.closest('[data-kr-pick]');
+  if(pick){ openKrPicker(chip.dataset.id, pick); return; }
   openTaskEditor({id:chip.dataset.id});
 });
 // ⚡ Xếp lịch: đặt vào giờ trống sớm nhất của ngày đang xem (từ buổi hiện tại nếu là hôm nay).
@@ -3876,6 +4020,8 @@ board.addEventListener('click', e => {
   const act = findAct(card.dataset.id);
   if(!act) return;
   if(e.target.closest('[data-play]')){ startTimer(act, null); return; }
+  const pick = e.target.closest('[data-kr-pick]');
+  if(pick){ openKrPicker(act.id, pick); return; }
   const cb = e.target.closest('[data-complete]');
   if(cb){ setTaskDone(act, cb.checked); return; }
   if(e.target.closest('.task-body')) openTaskEditor({id:act.id});
@@ -3914,10 +4060,18 @@ function normalizeOrderCol(loc){ colActs(loc).forEach((a,i) => { a.order = i; })
 // Đổi thứ tự trong cùng buổi. beforeId = việc sẽ đứng ngay sau chỗ thả (null = cuối buổi).
 // - Kéo xuống, đặt sau việc P: bắt đầu đúng lúc P kết thúc (giờ của P + thời lượng của P).
 // - Kéo lên, đặt trước việc N: lấy giờ bắt đầu của N; N lùi tới lúc việc vừa kéo kết thúc.
+// - Đứng đầu buổi (không còn việc chưa xong nào ở trên): theo firstStart, không theo giờ của việc đứng sau.
 // Sau đó các việc phía sau lùi dần, mỗi việc bắt đầu khi việc trước kết thúc, tới khi không còn chồng giờ.
 // Việc đã xong không bị dời và không chặn giờ. Việc chưa có giờ luôn đứng cuối buổi:
 // đổi chỗ giữa chúng chỉ đổi thứ tự; kéo một việc chưa có giờ lên trước việc có giờ thì nó nhận giờ.
 // Chỉ tính toán, chưa sửa dữ liệu; applyReorder mới ghi.
+// Giờ bắt đầu của việc được đưa lên đầu buổi: hôm nay và buổi đang diễn ra → giờ thực tế + 5 phút;
+// buổi chưa tới (hoặc đã qua, hoặc ngày khác) → giờ sớm nhất của buổi.
+const FIRST_TASK_LEAD = 5;
+function firstStart(part){
+  const p = partOf(part), from = daypartBudgetStart(p), now = currentMinuteOfDay();
+  return viewDate === todayStr() && now >= from && now < p.end ? now + FIRST_TASK_LEAD : from;
+}
 function planReorder(part, id, beforeId){
   const list = colActs(part), i = list.findIndex(x => x.id === id);
   if(i < 0) return null;
@@ -3931,10 +4085,13 @@ function planReorder(part, id, beforeId){
   const order = rest.slice();
   order.splice(k, 0, a);
   const plan = {part, id, beforeId:order[k + 1]?.id || null, order:order.map(x => x.id), times:{}, shifted:[], start:null, end:null, over:false, error:''};
-  if(at(a) === null && k >= nTimed) return plan;        // chỉ đổi thứ tự giữa các việc chưa có giờ
-  const start = k < i ? at(order[k + 1]) : at(order[k - 1]) + taskDuration(order[k - 1]);
+  const first = rest.slice(0, k).every(isCompleted);
+  if(!first && at(a) === null && k >= nTimed) return plan;   // chỉ đổi thứ tự giữa các việc chưa có giờ
+  const start = first ? firstStart(part) : k < i ? at(order[k + 1]) : at(order[k - 1]) + taskDuration(order[k - 1]);
   let end = start + taskDuration(a);
-  if(start >= MINUTES_PER_DAY){ plan.error = 'Không đủ giờ trong ngày để dời việc xuống đây.'; return plan; }
+  if(start >= MINUTES_PER_DAY){ plan.error = 'Không đủ giờ trong ngày để dời việc tới đây.'; return plan; }
+  // Ô mờ đứng đúng chỗ việc sẽ nằm sau khi có giờ mới (việc đã xong vẫn xếp theo giờ của nó)
+  if(first) plan.beforeId = rest.find((y, j) => !isCompleted(y) || at(y) === null || at(y) > start || (at(y) === start && j >= k))?.id || null;
   plan.start = start; plan.end = end; plan.times[a.id] = start;
   for(let j = k + 1; j < order.length; j++){
     const x = order[j], s = at(x);
