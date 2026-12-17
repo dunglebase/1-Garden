@@ -1181,6 +1181,102 @@ textarea.smp-desc{width:calc(100% + 18px);margin:0 -9px;color:var(--muted)}
 [data-theme="dark"] .timer-chip{background:#2E2318;border-color:#755532;color:#F1DEC1}
 [data-theme="dark"] .timer-screen{background:radial-gradient(circle at 50% 38%, #163725 0%, #0F2419 56%, #080D09 100%)}
 .timer-title{-webkit-user-select:text;user-select:text}
+/* =====================================================================
+   Công việc con (vòng 12): tối đa 5 cấp, nằm ngay trong công việc gốc, không có Key Result riêng.
+   Thẻ ở các buổi: còn việc con chưa xong thì tên việc gốc gọn 1 dòng, dòng dưới là việc con kế tiếp
+   (chấm nhịp theo sắc của buổi + giờ + tên). Thẻ vẫn cao đúng --task-h như mọi thẻ khác.
+   ===================================================================== */
+.task-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.task.has-sub .task-title{flex:0 0 auto;display:block;white-space:nowrap;text-overflow:ellipsis;line-height:1.3}
+.task-next{display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;line-height:1.3;font-weight:500;color:var(--part-ink,var(--blue))}
+.tn-time{flex:0 0 auto;font-weight:700;font-variant-numeric:tabular-nums}
+.tn-title{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tn-dot{position:relative;flex:0 0 auto;width:15px;height:15px;margin:0 0 0 -3px;padding:0;border:0;border-radius:50%;background:none;color:var(--part-dot,var(--part,var(--blue)));display:grid;place-items:center;cursor:pointer}
+:root:not([data-theme="dark"]) .col[data-col="morning"]{--part-dot:#D97706}
+:root:not([data-theme="dark"]) .col[data-col="afternoon"]{--part-dot:#0284C7}
+.tn-dot::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.tn-dot::after{content:'';position:absolute;left:4px;top:4px;width:7px;height:7px;border-radius:50%;background:currentColor;opacity:0;animation:tnPulse 2.4s ease-out infinite;pointer-events:none}
+.tn-dot svg{display:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@keyframes tnPulse{0%{transform:scale(1);opacity:.5}75%,100%{transform:scale(2.6);opacity:0}}
+.task.drag-float .tn-dot::after,.task.drag-ghost .tn-dot::after{animation:none}
+@media (min-width:761px){
+  .task .task-main:only-child{margin-left:45px}
+}
+/* Máy có chuột: rê vào chấm thì thành vòng tick, bấm là xong việc con đó. Màn cảm ứng: chạm cả dòng là mở việc con. */
+@media (hover:hover){
+  .tn-dot:hover::before,.tn-dot:hover::after{display:none}
+  .tn-dot:hover svg{display:block}
+  .tn-dot:hover{color:var(--ok)}
+}
+@media (hover:none){ .tn-dot{pointer-events:none} }
+/* Thẻ có việc con chia hai vùng bấm: nửa trên (và cột giờ) mở việc gốc, nửa dưới mở việc con (::after, không chỉ đúng dòng chữ).
+   Đang ở vùng nào thì dòng sẽ mở ra sáng nền, dòng kia mờ đi: việc gốc nền xanh lá, việc con nền theo sắc của buổi. */
+.task-main,.task-next{position:relative;isolation:isolate}
+.task-main::before,.task-next::before{content:'';position:absolute;z-index:-1;left:-6px;right:-2px;border-radius:7px;opacity:0;transition:opacity .12s;pointer-events:none}
+.task-main::before{top:-3px;height:23px;background:var(--blue-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 32%,transparent)}
+.task-next::before{top:-2px;bottom:-3px;background:var(--part-mid,var(--blue-soft));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--part,var(--blue)) 45%,transparent)}
+.task-next::after{content:'';position:absolute;z-index:-1;inset:-2px -8px -9px -8px}
+.task.has-sub .task-title,.task-next{transition:opacity .12s,color .12s}
+/* Máy có chuột: theo vị trí rê chuột. */
+@media (hover:hover){
+  .task.has-sub .task-body:hover:not(:has(.task-next:hover)) .task-main::before{opacity:1}
+  .task.has-sub .task-body:hover:not(:has(.task-next:hover)) .task-title{color:var(--blue)}
+  .task.has-sub .task-body:hover:not(:has(.task-next:hover)) .task-next{opacity:.45}
+  .task-next:hover:not(:has(.tn-dot:hover))::before{opacity:1}
+  .task.has-sub .task-body:has(.task-next:hover) .task-title,.task.has-sub .task-body:has(.task-next:hover) .task-when{opacity:.45}
+  .board > .col .task.has-sub:has(.task-next:hover){border-color:color-mix(in srgb,var(--part,var(--blue)) 60%,var(--line))}
+}
+/* Màn cảm ứng không có rê chuột: dòng việc con luôn có nền nhạt để thấy là nút riêng. Chạm vào vùng nào thì vùng đó sáng lên
+   ngay (press-main / press-sub, gắn lúc pointerdown), nhấn giữ tới lúc kéo được thì thôi vì lúc đó là kéo cả thẻ. */
+@media (hover:none){
+  .task-next::before{opacity:1;background:var(--part-soft,var(--blue-soft));box-shadow:inset 0 0 0 1px var(--part-line,var(--line))}
+  .task.drag-float .task-next::before{opacity:0}
+}
+.task.has-sub.press-main .task-main::before{opacity:1;transition:none}
+.task.has-sub.press-main .task-title{color:var(--blue);transition:none}
+.task.has-sub.press-main .task-next{opacity:.45;transition:none}
+.task.has-sub.press-sub .task-next::before{opacity:1;background:var(--part-mid,var(--blue-soft));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--part,var(--blue)) 45%,transparent)}
+.task.has-sub.press-sub .task-title,.task.has-sub.press-sub .task-when{opacity:.45;transition:none}
+.board > .col .task.has-sub.press-sub{border-color:color-mix(in srgb,var(--part,var(--blue)) 60%,var(--line))}
+
+/* Đường dẫn ở đầu form khi đang mở một công việc con: bấm để quay lên cấp trên. */
+.sheet-titles{min-width:0;display:flex;flex-direction:column;gap:1px}
+.t-crumb{display:flex;align-items:center;flex-wrap:wrap;gap:0 5px;min-width:0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.t-crumb button{max-width:220px;padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--blue);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-crumb button:hover{text-decoration:underline}
+.t-crumb .sep{opacity:.7}
+.t-crumb .back{font-size:15px;line-height:1;margin-right:-1px;color:var(--blue)}
+
+/* Danh sách công việc con trong form: cùng kiểu hộp với các dòng Ngày / Giờ bắt đầu / Thời lượng. */
+.tf-subs{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);overflow:hidden}
+.ts-row{display:flex;align-items:center;min-height:44px;padding-left:14px}
+.ts-row + .ts-row,#fSubRows:not(:empty) + .ts-add{border-top:1px solid var(--line)}
+#fKrRow[hidden] + .tf-row{border-top:0}
+.ts-check{width:18px;height:18px;flex:0 0 auto;margin:0 10px 0 0;accent-color:var(--ok);cursor:pointer}
+.ts-open{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:9px;padding:0 12px 0 0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.ts-open:hover{background:color-mix(in srgb,var(--blue) 5%,transparent)}
+.ts-time{flex:0 0 auto;font-size:13px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.has-times .ts-time{width:38px}
+.tf-subs:not(.has-times) .ts-time{display:none}
+.ts-title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14.5px;font-weight:500}
+.ts-meta{flex:0 0 auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ts-chev{flex:0 0 auto;width:9px;height:9px;margin-left:2px;border:solid var(--muted);border-width:1.6px 1.6px 0 0;transform:rotate(45deg)}
+.ts-row.done .ts-title{text-decoration:line-through;color:var(--muted)}
+.ts-row.done .ts-time{color:var(--muted)}
+.ts-row.flash{animation:tsFlash 1.2s ease}
+@keyframes tsFlash{0%,40%{background:color-mix(in srgb,var(--cyan) 22%,transparent)}100%{background:transparent}}
+.ts-add{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;cursor:text}
+.ts-plus{flex:0 0 auto;width:18px;text-align:center;font-size:16px;font-weight:700;line-height:1;color:var(--blue)}
+.ts-add textarea{flex:1;min-width:0;height:44px;padding:11px 0;border:0;border-radius:0;background:none;box-shadow:none;resize:none;overflow:hidden;font-size:14.5px;line-height:22px;color:var(--ink)}
+.ts-add textarea:focus{border:0;box-shadow:none}
+.ts-add textarea::placeholder{color:var(--muted);opacity:1}
+.f-title::placeholder,.f-desc::placeholder{color:var(--muted);opacity:1}
+.ts-add:focus-within{background:color-mix(in srgb,var(--cyan) 7%,transparent)}
+@media (max-width:760px){
+  .ts-row,.ts-add{min-height:48px}
+  .ts-add textarea{height:48px;padding:13px 0}
+  .ts-title{font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -1324,25 +1420,29 @@ textarea.smp-desc{width:calc(100% + 18px);margin:0 -9px;color:var(--muted)}
 <div class="modal-back" id="taskModal">
   <div class="sheet task-sheet" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
     <div class="sheet-head">
-      <h2 id="taskModalTitle">Công việc mới</h2>
+      <div class="sheet-titles"><nav class="t-crumb" id="taskCrumb" aria-label="Công việc cha" hidden></nav><h2 id="taskModalTitle">Công việc mới</h2></div>
       <button type="button" class="icon-btn" data-task-cancel aria-label="Đóng">✕</button>
     </div>
     <form class="sheet-body" id="taskForm" autocomplete="off" novalidate>
       <textarea id="fTitle" class="f-title" rows="1" maxlength="400" placeholder="Tên công việc" aria-label="Tên công việc" enterkeyhint="done"></textarea>
       <textarea id="fDesc" class="f-desc" rows="2" placeholder="Mô tả" aria-label="Mô tả"></textarea>
       <div class="tf-meta">
-        <label class="tf-row"><span class="tf-label">Key Result</span><select id="fKr" class="tf-value" aria-label="Gắn vào Key Result"></select></label>
+        <label class="tf-row" id="fKrRow"><span class="tf-label">Key Result</span><select id="fKr" class="tf-value" aria-label="Gắn vào Key Result"></select></label>
         <label class="tf-row" id="fDateRow"><span class="tf-label">Ngày</span><input type="date" id="fDate" class="tf-value" aria-label="Ngày"><span class="tf-none" aria-hidden="true">Chưa đặt</span></label>
         <div class="tf-row"><span class="tf-label">Giờ bắt đầu</span><input id="fStart" class="tf-value tf-combo" inputmode="numeric" placeholder="Chưa đặt" aria-label="Giờ bắt đầu" enterkeyhint="done"></div>
         <div class="tf-row"><span class="tf-label">Thời lượng</span><input id="fDur" class="tf-value tf-combo" inputmode="numeric" placeholder="Chưa đặt" aria-label="Thời lượng" enterkeyhint="done"></div>
       </div>
       <p class="tf-note" id="fNote" hidden></p>
+      <div class="tf-subs" id="fSubs">
+        <div id="fSubRows"></div>
+        <label class="ts-add"><span class="ts-plus" aria-hidden="true">＋</span><textarea id="fSubAdd" rows="1" maxlength="4000" placeholder="Thêm công việc con" aria-label="Thêm công việc con"></textarea></label>
+      </div>
       <button type="submit" hidden></button>
     </form>
     <div class="sheet-foot">
       <button type="button" class="del" id="taskDelete">Xoá</button>
       <span class="spacer"></span>
-      <button type="button" class="btn btn-ghost" data-task-cancel>Huỷ</button>
+      <button type="button" class="btn btn-ghost" id="taskCancel">Huỷ</button>
       <button type="button" class="btn btn-queue" id="taskToQueue">Đưa vào hàng chờ</button>
       <button type="button" class="btn btn-primary" id="taskSave">Lưu</button>
     </div>
@@ -1595,6 +1695,7 @@ function migrateActivities(){
     if(!a.date){ a.date = null; a.daypart = null; a.startTime = null; }
     else if(!DAYPART_IDS.includes(a.daypart)) a.daypart = activityDaypart(a);
     if(a.krId && !nodeIds.has(a.krId)) a.krId = null;
+    if(a.subtasks !== undefined){ const k = cleanSubs(a.subtasks); if(k.length) a.subtasks = k; else delete a.subtasks; }
   });
 }
 function load(){
@@ -3588,6 +3689,117 @@ function krOptionsHtml(selectedId){
 // =====================================================
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const findAct = id => state.activities.find(a => a.id === id) || null;
+
+// ----- Công việc con -----
+// Nằm ngay trong công việc gốc: a.subtasks = [{id, title, description, date, startTime, durationMinutes,
+// completed, status, createdAt, order, subtasks}], tối đa 5 cấp dưới việc gốc. (Bản tháng 9 từng dùng a.subs
+// với kiểu khác — giữ nguyên, không đọc.) Việc con không có Key Result: đi theo việc gốc.
+// date = null nghĩa là theo ngày của việc cha. Giờ và thời lượng của việc con chỉ để xếp thứ tự và nhắc việc,
+// không chiếm quỹ giờ trong ngày (việc gốc đã chiếm rồi), cũng không thành thẻ riêng ở các buổi.
+const SUB_MAX_DEPTH = 5;
+const subList = n => Array.isArray(n?.subtasks) ? n.subtasks : [];
+function cleanSubs(list, depth=1){
+  if(!Array.isArray(list) || depth > SUB_MAX_DEPTH) return [];
+  return list.filter(x => x && typeof x === 'object' && x.id && typeof x.title === 'string').map(x => {
+    delete x.krId; delete x.daypart;
+    if(x.completed === undefined) x.completed = x.status === 'done';
+    if(!isDateStr(x.date)) x.date = null;
+    if(x.startTime && timeToMinutes(x.startTime) === null) x.startTime = null;
+    const kids = cleanSubs(x.subtasks, depth + 1);
+    if(kids.length) x.subtasks = kids; else delete x.subtasks;
+    return x;
+  });
+}
+// Anh em cùng cấp: theo ngày rồi theo giờ như trong một buổi (việc chưa có giờ đứng sau), cùng giờ thì theo thứ tự thêm.
+function sortSubs(list, inhDate){
+  const day = x => x.date || inhDate || '9999-12-31';
+  return list.slice().sort((a, b) => day(a).localeCompare(day(b)) || compareByTime(a, b));
+}
+function subAt(list, path){
+  let node = null, cur = list;
+  for(const id of path || []){ node = cur.find(x => x.id === id) || null; if(!node) return null; cur = subList(node); }
+  return node;
+}
+// Xong một việc con thì các việc con của nó cũng xong; bỏ tick thì chỉ bỏ đúng việc đó.
+function markSubDone(node, done){
+  markCompleted(node, done);
+  if(done) subList(node).forEach(k => { if(!isCompleted(k)) markSubDone(k, true); });
+}
+// Xong hết việc con thì việc cha tự xong, lần lượt lên từng cấp; mở lại hay thêm một việc con thì các cấp cha
+// đang xong cũng mở lại. path = đường tới việc vừa đổi. Trả về: việc gốc có phải đổi theo không.
+function syncSubParents(list, path, done){
+  for(let k = path.length - 1; k > 0; k--){
+    const p = subAt(list, path.slice(0, k));
+    if(!p || isCompleted(p) === done) continue;
+    if(done && !subList(p).every(isCompleted)) return false;
+    markCompleted(p, done);
+  }
+  return !done || (list.length > 0 && list.every(isCompleted));
+}
+// Form chỉ sửa bản nháp nên lúc Lưu mới so cây cũ với cây mới: có việc con nào vừa được tick, vừa mở lại hay thêm mới.
+// Chỉ xoá bớt việc con thì không tính là làm xong.
+function subDoneDiff(before, after){
+  const was = new Map(), r = {ticked:false, reopened:false};
+  const walk = (l, fn) => l.forEach(x => { fn(x); walk(subList(x), fn); });
+  walk(before, x => was.set(x.id, isCompleted(x)));
+  walk(after, x => { if(isCompleted(x)){ if(!was.get(x.id)) r.ticked = true; } else if(was.get(x.id) !== false) r.reopened = true; });
+  return r;
+}
+// Việc con kế tiếp = việc chưa xong đứng đầu danh sách (đi sâu vào việc con của nó nếu còn việc chưa xong),
+// danh sách mỗi cấp xếp theo giờ bắt đầu sớm nhất như trong form. Việc gốc đã xong thì không hiện.
+function nextSub(a){
+  if(!a || isCompleted(a)) return null;
+  const walk = (list, date, path) => {
+    for(const x of sortSubs(list, date)){
+      if(isCompleted(x)) continue;
+      const d = x.date || date, p = path.concat(x.id);
+      return walk(subList(x), d, p) || {node:x, path:p, date:d};
+    }
+    return null;
+  };
+  return walk(subList(a), a.date, []);
+}
+// Việc con đi theo ngày của việc cha thì giờ cũng dời theo khi việc gốc đổi giờ (kéo thả, xếp lịch nhanh, sửa trong form).
+// Việc con đã đặt ngày riêng thì giữ nguyên giờ. Việc gốc trước đó chưa có giờ (từ hàng chờ lên) thì lấy việc con
+// sớm nhất làm mốc: việc con đầu tiên bắt đầu cùng lúc với việc gốc.
+function subTimesBase(list){
+  let m = null;
+  const walk = l => l.forEach(x => { if(x.date) return; const t = timeToMinutes(x.startTime); if(t !== null && (m === null || t < m)) m = t; walk(subList(x)); });
+  walk(list);
+  return m;
+}
+function shiftSubTimes(list, delta){
+  list.forEach(x => {
+    if(x.date) return;
+    const t = timeToMinutes(x.startTime);
+    if(t !== null) x.startTime = minutesToClock(Math.min(MINUTES_PER_DAY - 1, Math.max(0, t + delta)));
+    shiftSubTimes(subList(x), delta);
+  });
+}
+function moveSubsWith(list, oldStart, newStart){
+  const n = timeToMinutes(newStart);
+  if(n === null || !list.length) return false;
+  const o = timeToMinutes(oldStart) ?? subTimesBase(list);
+  if(o === null || o === n) return false;
+  shiftSubTimes(list, n - o);
+  return true;
+}
+function subOpenCount(list){
+  return list.reduce((n, x) => n + (isCompleted(x) ? 0 : 1) + subOpenCount(subList(x)), 0);
+}
+function setSubDone(act, path, done){
+  const list = subList(act), node = subAt(list, path);
+  if(!node) return;
+  const before = done ? progressSnapshot() : null;
+  markSubDone(node, done);
+  const root = syncSubParents(list, path, done) && isCompleted(act) !== done;      // việc gốc đổi theo
+  if(root) markCompleted(act, done);
+  save();
+  renderAll();
+  toast(done ? (root ? `Đã xong “${clip(act.title, 44)}”.` : `Đã xong “${clip(node.title, 40)}”.`) : 'Đã bỏ đánh dấu xong.',
+    {action:'Hoàn tác', onAction:undoLastChange});
+  if(root && done) celebrateDone(act, before);
+}
 function dayItems(date){ return state.activities.filter(a => a.date === date); }
 function compareByTime(a,b){
   const at = timeToMinutes(a.startTime), bt = timeToMinutes(b.startTime);
@@ -3687,10 +3899,14 @@ function taskPlayHtml(a){
   const tip = dur ? `Đếm ngược ${fmtMins(dur)}` : 'Bắt đầu tập trung';
   return `<button type="button" class="task-play${dur ? ' has-dur' : ''}${dur >= 1000 ? ' is-long' : ''}" data-play title="${tip}" aria-label="${tip}"><span class="tp-ico" aria-hidden="true">▶</span>${dur ? `<span class="tp-dur" aria-hidden="true">${dur}<small>'</small></span>` : ''}</button>`;
 }
+function whenLine(x){
+  const dur = taskDuration(x), s = timeToMinutes(x.startTime);
+  return [s !== null ? x.startTime + (dur ? '–' + minutesToClock(Math.min(s + dur, MINUTES_PER_DAY)) : '') : '', dur ? fmtMins(dur) : ''].filter(Boolean).join(' · ');
+}
 function taskTip(a){
-  const dur = taskDuration(a), s = timeToMinutes(a.startTime);
-  const when = [s !== null ? a.startTime + (dur ? '–' + minutesToClock(Math.min(s + dur, MINUTES_PER_DAY)) : '') : '', dur ? fmtMins(dur) : ''].filter(Boolean).join(' · ');
-  return a.title + (when ? '\n' + when : '');
+  const when = whenLine(a), nx = nextSub(a);
+  const nxWhen = nx ? [nx.date && nx.date !== a.date ? fmtShort(nx.date) : '', whenLine(nx.node)].filter(Boolean).join(' · ') : '';
+  return a.title + (when ? '\n' + when : '') + (nx ? `\n↳ ${nx.node.title}${nxWhen ? ' (' + nxWhen + ')' : ''}` : '');
 }
 // ----- Gắn công việc vào Key Result ngay trên thẻ (máy tính) -----
 // Nút bia ngắm: tím, tâm đặc = đã gắn; xám, tâm rỗng = chưa gắn. Thẻ không ghi tên Key Result ra ngoài, chỉ hiện khi rê chuột.
@@ -3754,11 +3970,17 @@ function linkTask(id, krId){
   flashTask(id);
   toast(kr ? `Đã gắn vào ${nodeCodeShort(kr)} · ${clip(nodeName(kr), 44)}.` : 'Đã bỏ gắn Key Result.', {action:'Hoàn tác', onAction:undoLastChange});
 }
+// Còn công việc con chưa xong: tên việc gốc 1 dòng, dòng dưới là việc con kế tiếp (thẻ vẫn cao như mọi thẻ khác).
+function taskNextHtml(nx){
+  const x = nx.node, t = timeToMinutes(x.startTime) !== null ? x.startTime : '', when = whenLine(x);
+  return `<span class="task-next" data-sub-open title="${esc('↳ ' + x.title + (when ? '\n' + when : ''))}"><button type="button" class="tn-dot" data-sub-done title="Xong: ${esc(x.title)}" aria-label="Đánh dấu xong: ${esc(x.title)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M5 8.3l2.1 2.1L11.2 6"/></svg></button>${t ? `<b class="tn-time">${esc(t)}</b>` : ''}<span class="tn-title">${esc(x.title)}</span></span>`;
+}
 function taskCardHtml(a){
-  const done = isCompleted(a);
-  return `<div class="task ${done ? 'done' : ''}" data-id="${esc(a.id)}">
+  const done = isCompleted(a), nx = done ? null : nextSub(a);
+  const name = `<span class="task-title">${esc(a.title)}</span>`;
+  return `<div class="task ${done ? 'done' : ''}${nx ? ' has-sub' : ''}" data-id="${esc(a.id)}">
     <input type="checkbox" class="task-check" data-complete ${done ? 'checked' : ''} aria-label="Hoàn thành">
-    <div class="task-body" title="${esc(taskTip(a))}"><span class="task-title">${esc(a.title)}</span>${taskWhenHtml(a)}</div>
+    <div class="task-body" title="${esc(taskTip(a))}">${nx ? `<span class="task-main">${name}${taskNextHtml(nx)}</span>` : name}${taskWhenHtml(a)}</div>
     ${krPickHtml(a)}
     ${taskPlayHtml(a)}
   </div>`;
@@ -4055,6 +4277,8 @@ board.addEventListener('click', e => {
   if(pick){ openKrPicker(act.id, pick); return; }
   const cb = e.target.closest('[data-complete]');
   if(cb){ setTaskDone(act, cb.checked); return; }
+  if(e.target.closest('[data-sub-done]')){ const nx = nextSub(act); if(nx) setSubDone(act, nx.path, true); return; }
+  if(e.target.closest('[data-sub-open]')){ openTaskEditor({id:act.id, subPath:nextSub(act)?.path || null}); return; }
   if(e.target.closest('.task-body')) openTaskEditor({id:act.id});
 });
 function flashTask(id){
@@ -4144,7 +4368,7 @@ function applyReorder(plan){
     const x = findAct(xid);
     if(!x) return;
     x.order = idx;
-    if(xid in plan.times){ x.startTime = minutesToClock(plan.times[xid]); x.daypart = plan.part; }
+    if(xid in plan.times){ const old = x.startTime; x.startTime = minutesToClock(plan.times[xid]); x.daypart = plan.part; moveSubsWith(subList(x), old, x.startTime); }
   });
 }
 const shortTitle = t => { t = String(t || '').trim(); return t.length > 32 ? t.slice(0, 31).trimEnd() + '…' : t; };
@@ -4152,7 +4376,9 @@ function placeTask(a, part, start){
   const oldPart = a.date === viewDate ? activityDaypart(a) : null;
   a.date = viewDate;
   a.daypart = part;
+  const oldStart = a.startTime;
   a.startTime = start === null ? null : minutesToClock(start);
+  moveSubsWith(subList(a), oldStart, a.startTime);
   delete a.onHoldAt;
   a.order = colActs(part).filter(x => x.id !== a.id).length;
   if(oldPart && oldPart !== part) normalizeOrderCol(oldPart);
@@ -4181,9 +4407,11 @@ document.addEventListener('pointerdown', e => {
     x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, offX:e.clientX - r.left, offY:e.clientY - r.top, w:r.width,
     ready:e.pointerType !== 'touch', started:false, target:null, targetEl:null, beforeId:null, plan:null, slots:{}};
   if(e.pointerType === 'touch'){
+    card.classList.add(e.target.closest('[data-sub-open]') ? 'press-sub' : 'press-main');      // báo trước sẽ mở việc con hay việc gốc
     drag.timer = setTimeout(() => {
       if(!drag || drag.card !== card) return;
       drag.ready = true;
+      card.classList.remove('press-main','press-sub');
       card.classList.add('drag-ready');
       navigator.vibrate?.(15);
     }, 260);
@@ -4309,7 +4537,7 @@ function endDrag(commit){
   clearTimeout(d.timer);
   cancelAnimationFrame(d.raf);
   d.float?.remove();
-  d.card.classList.remove('drag-ready','drag-ghost');
+  d.card.classList.remove('drag-ready','drag-ghost','press-main','press-sub');
   d.targetEl?.classList.remove('drop-on');
   if(d.homeList && d.card.parentNode === d.homeList && d.card.nextElementSibling !== d.homeNext) d.homeList.insertBefore(d.card, d.homeNext);
   document.body.classList.remove('is-dragging');
@@ -4363,7 +4591,7 @@ function dropTask(d){
 
 // =====================================================
 //   HOÀN THÀNH CÔNG VIỆC + POP-UP QUICK WIN
-//   Mọi đường hoàn thành (ô tick, đồng hồ, sơ đồ chiến lược) đi qua setTaskDone.
+//   Mọi đường hoàn thành (ô tick, đồng hồ, sơ đồ chiến lược, tick hết việc con) đều gọi celebrateDone.
 //   Chỉ chúc mừng khi công việc vừa xong chính là việc kết thúc Key Result của nó; pop-up tự tắt.
 // =====================================================
 function progressSnapshot(){
@@ -4378,7 +4606,9 @@ function setTaskDone(act, done){
   markCompleted(act, done);
   save();
   renderAll();
-  if(!done) return;
+  if(done) celebrateDone(act, before);
+}
+function celebrateDone(act, before){
   const after = progressSnapshot();
   const reached = id => (after.get(id) ?? 0) >= 100 && (before.get(id) ?? 0) < 100;
   if(act.krId && reached(act.krId)) showWin([...after.keys()].filter(reached), before, after);   // kèm milestone / goal xong theo, nếu có
@@ -4431,7 +4661,7 @@ $('winCard').addEventListener('mouseleave', () => {
 //   Chống mất chữ: bấm ra ngoài / Esc không đóng khi đang có nội dung chưa lưu;
 //   nội dung được giữ nháp trên máy để mở lại nếu trang bị tải lại.
 // =====================================================
-let editor = null;   // {id|null, initial, ctxPart, lockPart, autoStart, wasQueued}
+let editor = null;   // {id|null, levelInitial, ctxPart, lockPart, autoStart, wasQueued, subs, subsInitial, path, frames}
 const taskModal = $('taskModal');
 const fTitle = $('fTitle'), fDesc = $('fDesc'), fKr = $('fKr'), fDate = $('fDate'), fStart = $('fStart'), fDur = $('fDur');
 const editorDur = () => Number(parseDuration(fDur.value)) || 0;
@@ -4444,13 +4674,15 @@ const startCombo = makeCombo(fStart, {
   parse: parseClock,
   listWidth: 200,
   startAt: () => {
+    if(editor?.path.length) return minutesToClock(subStartHint());
     const hit = editor ? suggestStart(editorDate(), editorDur(), editor.id, editorCtxPart()) : null;
     return minutesToClock(hit ? hit.start : morningStartMinute());
   },
   onCommit: v => {
     if(!editor) return;
     editor.autoStart = false;
-    if(v && editorQueued()) fDate.value = viewDate;      // đặt giờ cho việc đang chờ = xếp vào ngày đang xem
+    if(v && editorQueued() && !editor.path.length) fDate.value = viewDate;      // đặt giờ cho việc đang chờ = xếp vào ngày đang xem
+    syncSubsToStart();
     refreshEditorInfo(); saveDraft();
   }
 });
@@ -4473,6 +4705,14 @@ function autoFillStart(){
   }else hit = suggestStart(date, editorDur(), editor.id, editorCtxPart());
   startCombo.set(hit ? minutesToClock(hit.start) : '');
   editor.autoStart = true;
+  syncSubsToStart();
+}
+function syncSubsToStart(){
+  if(!editor || editor.path.length) return;
+  const v = parseClock(fStart.value);
+  if(!v) return;
+  if(moveSubsWith(editor.subs, editor.subBase, v)) renderSubRows();
+  editor.subBase = v;
 }
 function editorPart(){
   const s = timeToMinutes(parseClock(fStart.value) || '');
@@ -4482,6 +4722,13 @@ function editorPart(){
 }
 function refreshEditorInfo(){
   if(!editor) return;
+  if(editor.path.length){                // đang mở một công việc con: không có hàng chờ, không báo trùng giờ
+    $('fDateRow').classList.toggle('is-none', !fDate.value);
+    $('fNote').hidden = true;
+    $('taskToQueue').hidden = true;
+    $('taskSave').textContent = 'Lưu';
+    return;
+  }
   const queued = editorQueued(), act = editor.id ? findAct(editor.id) : null;
   $('fDateRow').classList.toggle('is-none', queued);
   fKr.classList.toggle('empty', !fKr.value);
@@ -4495,8 +4742,29 @@ function refreshEditorInfo(){
   $('taskSave').textContent = queued && !(act && (!act.date || isCompleted(act))) ? 'Đưa vào hàng chờ' : act ? 'Lưu' : 'Tạo công việc';
   editor.wasQueued = queued;
 }
-function editorFields(){
+// Các ô đang hiện trên form (của việc gốc hoặc của việc con đang mở).
+function readInputs(){
   return {title:fTitle.value, desc:fDesc.value, kr:fKr.value, mode:editorQueued() ? 'queue' : 'date', date:fDate.value, start:fStart.value, dur:fDur.value};
+}
+function writeInputs(f){
+  fTitle.value = f.title || '';
+  fDesc.value = f.desc || '';
+  if(f.kr !== undefined && fKr.querySelector(`option[value="${CSS.escape(f.kr)}"]`)) fKr.value = f.kr;
+  fDate.value = f.date || '';
+  startCombo.set(f.start || '');
+  const d = parseDuration(f.dur || '');
+  if(d === null){ durCombo.set(''); fDur.value = String(f.dur); } else durCombo.set(d || '');
+}
+// Bản nháp chống mất chữ: các ô của việc gốc + cả cây việc con, gộp luôn phần đang gõ dở ở các cấp con.
+function editorFields(){
+  if(!editor.path.length) return {...readInputs(), subs:editor.subs};
+  const subs = cloneSubs(editor.subs);
+  const levels = editor.frames.slice(1).map(f => f.fields).concat([readInputs()]);
+  levels.forEach((f, k) => {
+    const n = subAt(subs, editor.path.slice(0, k + 1));
+    if(n) applySubFields(n, f, editor.frames[k].fields.date || '');
+  });
+  return {...editor.frames[0].fields, subs};
 }
 function applyEditorFields(f){
   fTitle.value = f.title || '';
@@ -4507,8 +4775,14 @@ function applyEditorFields(f){
   fDate.value = queued ? '' : f.date;
   startCombo.set(queued ? '' : parseClock(f.start || '') || '');
   durCombo.set(parseDuration(f.dur || '') || '');
+  if(Array.isArray(f.subs)) editor.subs = cleanSubs(cloneSubs(f.subs));
 }
-const editorDirty = () => !!editor && JSON.stringify(editorFields()) !== editor.initial;
+// Có gì chưa lưu: ô đang hiện, cây việc con, hay ô của một cấp phía trên đang tạm cất.
+const editorDirty = () => !!editor && (JSON.stringify(readInputs()) !== editor.levelInitial
+  || JSON.stringify(editor.subs) !== editor.subsInitial || editor.frames.some(f => JSON.stringify(f.fields) !== f.initial));
+// Riêng cấp việc con đang mở (để Esc chỉ lùi một cấp khi cấp này chưa sửa gì).
+const levelDirty = () => !!editor && editor.path.length > 0 && (JSON.stringify(readInputs()) !== editor.levelInitial
+  || JSON.stringify(editor.subs) !== editor.frames[editor.frames.length - 1].snap);
 function saveDraft(){
   if(!editor) return;
   try{
@@ -4528,15 +4802,15 @@ function growEditorText(ta){
   if(document.activeElement === ta && ta.selectionEnd >= ta.value.length - 1) ta.scrollTop = ta.scrollHeight;
   if(body) body.scrollTop = top;
 }
-function openTaskEditor({id=null, date=null, daypart=null, krId=null, mode=null, restore=null}={}){
+function openTaskEditor({id=null, date=null, daypart=null, krId=null, mode=null, restore=null, subPath=null}={}){
   closePop();
   const act = id ? findAct(id) : null;
   if(id && !act) return;
   const m = mode || (act ? (act.date ? 'date' : 'queue') : (date ? 'date' : 'queue'));
   editor = {id, initial:'', ctxPart:act?.date ? activityDaypart(act) : (DAYPART_IDS.includes(daypart) ? daypart : null),
-    lockPart:!act && DAYPART_IDS.includes(daypart), autoStart:false, wasQueued:m === 'queue'};
-  $('taskModalTitle').textContent = act ? 'Công việc' : 'Công việc mới';
-  $('taskDelete').hidden = !act;
+    lockPart:!act && DAYPART_IDS.includes(daypart), autoStart:false, wasQueued:m === 'queue',
+    subs:cloneSubs(subList(act)), path:[], frames:[]};
+  editor.subsInitial = JSON.stringify(editor.subs);
   const linked = act?.krId || krId || '';
   fKr.innerHTML = krOptionsHtml(linked);
   fKr.value = nodeById(linked) ? linked : '';
@@ -4546,15 +4820,184 @@ function openTaskEditor({id=null, date=null, daypart=null, krId=null, mode=null,
   startCombo.set(act?.startTime || '');
   durCombo.set(act?.durationMinutes || '');
   if(!act && m === 'date') autoFillStart();
-  editor.initial = JSON.stringify(editorFields());
+  editor.levelInitial = JSON.stringify(readInputs());
   if(restore){ applyEditorFields(restore); editor.autoStart = false; }
-  refreshEditorInfo();
-  [fTitle, fDesc, fDate, fStart, fDur].forEach(t => t.classList.remove('invalid'));
+  editor.subBase = parseClock(fStart.value) || null;     // giờ của việc gốc mà giờ các việc con đang khớp theo
+  $('fSubAdd').value = '';
   taskModal.classList.add('open');
+  showEditorLevel();
+  // Bấm dòng việc con trên thẻ: mở thẳng việc con đó (các cấp cha nằm trên đường dẫn ở đầu form).
+  if(subPath) for(const sid of subPath){ if(!enterSub(sid, {quiet:true})) break; }
+  focusEditorTitle();
+}
+function focusEditorTitle(){
+  if(!touchUI.matches) setTimeout(() => { if(!editor) return; fTitle.focus(); const p = fTitle.value.length; fTitle.setSelectionRange(p,p); }, 60);
+}
+
+// ----- Công việc con trong form -----
+// Một bản nháp (editor.subs) cho cả cây; Lưu ở việc gốc mới ghi vào dữ liệu (một bước Hoàn tác).
+// Mở một việc con = cùng form chuyển sang việc đó; đường dẫn ở đầu form để quay lên.
+// Ở cấp con: Lưu = giữ thay đổi và về việc cha; Huỷ / Esc = bỏ thay đổi của cấp này và về việc cha; ✕ = đóng cả form.
+const cloneSubs = list => JSON.parse(JSON.stringify(list || []));
+const editorNode = () => editor && editor.path.length ? subAt(editor.subs, editor.path) : null;
+const editorKids = () => editor.path.length ? subList(editorNode()) : editor.subs;
+// Ngày của việc cha đang hiện trên form cấp trên (việc con chưa đặt ngày thì theo ngày này).
+const inheritedDate = () => editor.path.length ? (editor.frames[editor.frames.length - 1].fields.date || '') : '';
+function applySubFields(node, f, inhDate, strict=false){
+  const title = String(f.title || '').replace(/\s+/g, ' ').trim();
+  if(title) node.title = title.slice(0, 400);
+  node.description = String(f.desc || '').trim();
+  const dur = parseDuration(f.dur), start = parseClock(f.start);
+  if(dur !== null || strict) node.durationMinutes = dur || null;
+  if(start !== null || strict) node.startTime = start || null;
+  node.date = isDateStr(f.date) && f.date !== inhDate ? f.date : null;
+}
+// Giờ gợi ý khi mở danh sách giờ của một việc con: ngay sau việc con cùng cấp kết thúc muộn nhất, không thì giờ của việc cha.
+function subStartHint(){
+  const me = editor.path[editor.path.length - 1];
+  const ends = editorSiblings().filter(x => x.id !== me && timeToMinutes(x.startTime) !== null)
+    .map(x => timeToMinutes(x.startTime) + taskDuration(x));
+  if(ends.length) return Math.min(MINUTES_PER_DAY - 15, Math.ceil(Math.max(...ends) / 5) * 5);
+  const ps = timeToMinutes(parseClock(editor.frames[editor.frames.length - 1].fields.start || '') || '');
+  return ps ?? morningStartMinute();
+}
+function editorSiblings(){
+  const parentPath = editor.path.slice(0, -1);
+  return parentPath.length ? subList(subAt(editor.subs, parentPath)) : editor.subs;
+}
+function showEditorLevel(){
+  const L = editor.path.length, act = editor.id ? findAct(editor.id) : null;
+  $('taskModalTitle').textContent = L ? 'Công việc con' : act ? 'Công việc' : 'Công việc mới';
+  const crumb = $('taskCrumb');
+  crumb.hidden = !L;
+  crumb.innerHTML = editor.frames.map((f, k) => {
+    const n = String(f.fields.title || '').replace(/\s+/g, ' ').trim() || (k ? 'Công việc con' : 'Công việc mới');
+    return `${k ? '<span class="sep" aria-hidden="true">›</span>' : '<span class="back" aria-hidden="true">‹</span>'}<button type="button" data-up="${k}" title="${esc(n)}">${esc(n)}</button>`;
+  }).join('');
+  $('fKrRow').hidden = L > 0;
+  $('taskDelete').hidden = L ? false : !act;
+  [fTitle, fDesc, fDate, fStart, fDur].forEach(t => t.classList.remove('invalid'));
+  renderSubRows();
+  refreshEditorInfo();
   taskModal.querySelector('.sheet-body').scrollTop = 0;
   requestAnimationFrame(() => { growEditorText(fTitle); growEditorText(fDesc); });
-  if(!touchUI.matches) setTimeout(() => { fTitle.focus(); const p = fTitle.value.length; fTitle.setSelectionRange(p,p); }, 60);
 }
+function renderSubRows(flashId){
+  const box = $('fSubs');
+  box.hidden = editor.path.length >= SUB_MAX_DEPTH;      // cấp thứ 5 là cấp cuối
+  if(box.hidden) return;
+  const inh = editorQueued() && !editor.path.length ? '' : fDate.value;
+  const kids = sortSubs(editorKids(), inh);
+  box.classList.toggle('has-times', kids.some(x => x.startTime));
+  $('fSubRows').innerHTML = kids.map(x => {
+    const done = isCompleted(x), dur = taskDuration(x);
+    const meta = [x.date && x.date !== inh ? fmtShort(x.date) : '', dur ? fmtHM(dur) : ''].filter(Boolean).join(' · ');
+    return `<div class="ts-row${done ? ' done' : ''}${x.id === flashId ? ' flash' : ''}" data-sid="${esc(x.id)}">
+      <input type="checkbox" class="ts-check" ${done ? 'checked' : ''} aria-label="Hoàn thành: ${esc(x.title)}">
+      <button type="button" class="ts-open" title="${esc(x.title)}">${x.startTime ? `<b class="ts-time">${esc(x.startTime)}</b>` : '<span class="ts-time"></span>'}<span class="ts-title">${esc(x.title)}</span>${meta ? `<span class="ts-meta">${meta}</span>` : ''}<span class="ts-chev" aria-hidden="true"></span></button>
+    </div>`;
+  }).join('');
+}
+// Mở một việc con của cấp đang hiện: cất các ô của cấp này lại, nạp việc con vào form.
+function enterSub(id, {quiet=false}={}){
+  if(!editor || editor.path.length >= SUB_MAX_DEPTH) return false;
+  const node = editorKids().find(x => x.id === id);
+  if(!node) return false;
+  startCombo.close(); durCombo.close();
+  editor.frames.push({fields:readInputs(), initial:editor.levelInitial, snap:JSON.stringify(editor.subs), autoStart:editor.autoStart});
+  editor.path.push(id);
+  editor.autoStart = false;
+  writeInputs({title:node.title, desc:node.description || '', date:node.date || inheritedDate(), start:node.startTime || '', dur:node.durationMinutes || ''});
+  editor.levelInitial = JSON.stringify(readInputs());
+  showEditorLevel();
+  if(!quiet) focusEditorTitle();
+  return true;
+}
+// Về việc cha. keep = giữ thay đổi của cấp đang mở (Lưu); không giữ = trả cây việc con về như lúc mở cấp này (Huỷ).
+function leaveSub(keep){
+  if(!editor?.path.length) return false;
+  if(keep){
+    const title = fTitle.value.replace(/\s+/g, ' ').trim();
+    if(!title){ markInvalid(fTitle, 'Nhập tên công việc con.'); return false; }
+    if(parseDuration(fDur.value) === null){ markInvalid(fDur, 'Thời lượng chưa đúng (VD: 45, 1h30).'); return false; }
+    if(parseClock(fStart.value) === null){ markInvalid(fStart, 'Giờ chưa đúng (VD: 9:30, 930, 21h15).'); return false; }
+    applySubFields(editorNode(), readInputs(), inheritedDate(), true);
+  }
+  startCombo.close(); durCombo.close();
+  const f = editor.frames.pop(), id = editor.path.pop();
+  if(!keep) editor.subs = JSON.parse(f.snap);
+  writeInputs(f.fields);
+  editor.levelInitial = f.initial;
+  editor.autoStart = f.autoStart;
+  showEditorLevel();
+  renderSubRows(id);
+  saveDraft();
+  return true;
+}
+function deleteEditorSub(){
+  const id = editor.path[editor.path.length - 1];
+  const sibs = editorSiblings(), i = sibs.findIndex(x => x.id === id);
+  if(i < 0) return;
+  const parentPath = editor.path.slice(0, -1);
+  const parent = parentPath.length ? subAt(editor.subs, parentPath) : null;
+  sibs.splice(i, 1);
+  if(parent && !parent.subtasks.length) delete parent.subtasks;
+  startCombo.close(); durCombo.close();
+  const f = editor.frames.pop();
+  editor.path.pop();
+  writeInputs(f.fields);
+  editor.levelInitial = f.initial;
+  editor.autoStart = f.autoStart;
+  showEditorLevel();
+  saveDraft();
+  toast('Đã xoá công việc con (bấm Huỷ ở công việc gốc nếu muốn lấy lại).');
+}
+// Ô "＋ Thêm công việc con": Enter là thêm; dán nhiều dòng là thêm nhiều việc (bỏ gạch đầu dòng "- ", "1.").
+function addSubsFromText(text){
+  const titles = String(text || '').split(/\r?\n/).map(t => t.replace(/^\s*(?:[-*•+]|\d+[.)])\s+/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  if(!titles.length || !editor || editor.path.length >= SUB_MAX_DEPTH) return 0;
+  const parent = editorNode();
+  const list = parent ? (parent.subtasks ||= []) : editor.subs;
+  let order = list.reduce((m, x) => Math.max(m, Number.isFinite(x.order) ? x.order : -1), -1);
+  const now = new Date().toISOString();
+  titles.forEach(t => list.push({id:uid(), title:t.slice(0, 400), date:null, startTime:null, durationMinutes:null,
+    completed:false, status:'todo', createdAt:now, order:++order}));
+  syncSubParents(editor.subs, editor.path.concat(''), false);      // còn việc mới thì việc cha chưa xong
+  renderSubRows();
+  saveDraft();
+  return titles.length;
+}
+const fSubAdd = $('fSubAdd');
+fSubAdd.addEventListener('keydown', e => {
+  if(e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if(addSubsFromText(fSubAdd.value)) fSubAdd.value = '';
+});
+fSubAdd.addEventListener('input', () => {
+  if(fSubAdd.value.includes('\n') && addSubsFromText(fSubAdd.value)) fSubAdd.value = '';
+});
+// Bấm ra ngoài ô mà còn chữ thì vẫn thêm, đỡ mất chữ.
+fSubAdd.addEventListener('blur', () => { if(editor && addSubsFromText(fSubAdd.value)) fSubAdd.value = ''; });
+$('fSubRows').addEventListener('click', e => {
+  const row = e.target.closest('.ts-row');
+  if(!row || !editor) return;
+  const node = editorKids().find(x => x.id === row.dataset.sid);
+  if(!node) return;
+  if(e.target.closest('.ts-check')){
+    markSubDone(node, e.target.checked);
+    syncSubParents(editor.subs, editor.path.concat(node.id), e.target.checked);      // việc gốc đổi theo lúc Lưu
+    renderSubRows(); saveDraft(); return;
+  }
+  if(e.target.closest('.ts-open')) enterSub(node.id);
+});
+$('taskCrumb').addEventListener('click', e => {
+  const b = e.target.closest('[data-up]');
+  if(!b || !editor) return;
+  const to = Number(b.dataset.up);
+  while(editor.path.length > to) if(!leaveSub(true)) break;
+  if(editor.path.length === to) focusEditorTitle();
+});
 function closeEditor(){
   startCombo.close(); durCombo.close();
   taskModal.classList.remove('open');
@@ -4567,6 +5010,8 @@ function shakeEditor(){
 }
 async function requestCloseEditor(source){
   if(!editor) return;
+  // Đang mở một việc con: Esc lùi về việc cha nếu cấp này chưa sửa gì.
+  if(source === 'esc' && editor.path.length && !levelDirty()){ leaveSub(false); return; }
   if(!editorDirty()){ closeEditor(); return; }
   if(source === 'backdrop' || source === 'esc'){
     shakeEditor();
@@ -4583,6 +5028,7 @@ function markInvalid(el, msg){
 }
 function saveEditor(toQueue=false){
   if(!editor) return;
+  if(editor.path.length){ if(leaveSub(true)) focusEditorTitle(); return; }
   const title = fTitle.value.replace(/\n+/g, ' ').trim();
   if(!title){ markInvalid(fTitle, 'Nhập tên công việc.'); return; }
   const dur = parseDuration(fDur.value);
@@ -4599,11 +5045,16 @@ function saveEditor(toQueue=false){
   const isNew = !act;
   const part = editorPart();
   if(isNew){ act = {id:uid(), completed:false, status:'todo', createdAt:now}; state.activities.push(act); }
-  const prevDate = act.date || null;
+  const prevDate = act.date || null, before = progressSnapshot();
   act.title = title;
   act.description = fDesc.value.trim();
   act.krId = fKr.value || null;
   act.durationMinutes = dur || null;
+  const subs = cleanSubs(cloneSubs(editor.subs)), diff = subDoneDiff(subList(act), subs);
+  if(subs.length) act.subtasks = subs; else delete act.subtasks;
+  const finished = !isCompleted(act) && diff.ticked && subs.every(isCompleted);
+  if(finished) markCompleted(act, true);
+  else if(isCompleted(act) && diff.reopened) markCompleted(act, false);
   if(date){
     act.date = date;
     act.startTime = start || null;
@@ -4618,14 +5069,21 @@ function saveEditor(toQueue=false){
   if(act.date && ui.tab === 'plan') viewDate = act.date;
   renderAll(true);
   const where = act.date ? `${planDayWord(act.date)} · buổi ${partOf(act.daypart).label.toLowerCase()}${act.startTime ? ' lúc ' + act.startTime : ''}` : '';
-  toast(!act.date && (isNew || prevDate) ? `Đã đưa vào hàng chờ · ${queueGroupName(act)}.`
+  if(finished) toast(`Đã xong “${clip(act.title, 44)}”.`, {action:'Hoàn tác', onAction:undoLastChange});
+  else toast(!act.date && (isNew || prevDate) ? `Đã đưa vào hàng chờ · ${queueGroupName(act)}.`
     : isNew ? `Đã thêm vào ${where}.` : !prevDate && act.date ? `Đã xếp vào ${where}.` : 'Đã lưu.');
   if(ui.tab === 'plan') flashTask(act.id);
+  if(finished) celebrateDone(act, before);
 }
 taskModal.querySelectorAll('[data-task-cancel]').forEach(b => b.addEventListener('click', () => requestCloseEditor('cancel')));
+$('taskCancel').addEventListener('click', () => {
+  if(editor?.path.length){ if(leaveSub(false)) focusEditorTitle(); }
+  else requestCloseEditor('cancel');
+});
 $('taskSave').addEventListener('click', () => saveEditor());
 $('taskToQueue').addEventListener('click', () => saveEditor(true));
 $('taskDelete').addEventListener('click', () => {
+  if(editor?.path.length){ deleteEditorSub(); return; }
   const act = editor && findAct(editor.id);
   if(!act) return;
   state.activities = state.activities.filter(a => a.id !== act.id);
@@ -4641,12 +5099,14 @@ $('taskForm').addEventListener('submit', e => {
 });
 fDate.addEventListener('change', () => {
   if(!editor) return;
+  if(editor.path.length){ refreshEditorInfo(); renderSubRows(); return; }
   if(editorQueued()){                   // bỏ ngày = về hàng chờ, bỏ luôn giờ (nhớ giờ tự nhập, lỡ tay xoá rồi chọn lại ngày thì trả về)
     if(!editor.wasQueued) editor.keptStart = editor.autoStart ? '' : fStart.value;
     startCombo.set(''); editor.autoStart = false;
   }else if(editor.wasQueued && !parseClock(fStart.value) && parseClock(editor.keptStart || '')) startCombo.set(parseClock(editor.keptStart));
   else if(editor.autoStart || (editor.wasQueued && !parseClock(fStart.value))) autoFillStart();
   refreshEditorInfo();
+  renderSubRows();
 });
 fStart.addEventListener('input', () => { if(editor) editor.autoStart = false; refreshEditorInfo(); });
 fKr.addEventListener('change', refreshEditorInfo);
