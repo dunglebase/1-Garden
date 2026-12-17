@@ -184,6 +184,7 @@ section[data-view].active{display:block;animation:fadein .2s ease}
 .task-when b{font-size:12.5px;font-weight:700;color:var(--blue)}
 .task-play{flex:0 0 auto;width:26px;height:26px;border:none;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-size:11px;display:grid;place-items:center;padding:0;opacity:.75}
 .task-play:hover{opacity:1;background:var(--blue);color:#fff}
+.task-play .tp-dur{display:none}
 .task.done .task-title{text-decoration:line-through;color:var(--muted)}
 .task.done .task-when b{color:var(--muted)}
 .task.drag-ready{transform:scale(1.02);box-shadow:0 10px 26px rgba(0,0,0,.18)}
@@ -826,11 +827,33 @@ body.is-dragging .col,body.is-dragging .qbox{outline:1.5px dashed color-mix(in s
   .task .task-when{order:-1;width:37px;align-items:flex-start}
   .task .task-title:only-child{margin-left:45px}
 }
+/* Nút đếm ngược (máy tính lẫn điện thoại): thời lượng nằm trong nút thay cho ▶, cột giờ chỉ còn giờ bắt đầu.
+   Mọi nút cùng một bề ngang (vừa số có 3 chữ số) để các nút thẳng cột giữa các thẻ. */
+.task .task-when .tw-dur{display:none}
+.task .task-play{width:var(--tp-w,40px);border-radius:13px;opacity:1}
+.task .task-play:hover{color:#fff}
+.task .task-play.has-dur .tp-ico{display:none}
+.task .task-play.has-dur .tp-dur{display:block}
+.task .tp-dur{font-size:13px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.task .tp-dur small{font-size:9.5px;font-weight:700;vertical-align:top}
+.task .task-play.is-long .tp-dur{font-size:11px;letter-spacing:-.04em}
+.task.done .task-play{background:color-mix(in srgb,var(--muted) 12%,var(--surface));color:var(--muted)}
+.task.done .task-play:hover{background:var(--blue);color:#fff}
+[data-theme="dark"] .task .task-play:hover{color:#0E2016}
+/* Điện thoại: nút to hơn cho ngón tay, số to hơn */
+@media (max-width:760px){
+  .task .task-play{--tp-w:46px;height:32px;border-radius:16px}
+  .task .tp-dur{font-size:14.5px}
+  .task .tp-dur small{font-size:10.5px}
+  .task .task-play.is-long .tp-dur{font-size:12px}
+}
 /* Ba cột hẹp: hai nút xếp chồng ở mép phải để tên việc không bị bóp */
 @media (min-width:981px) and (max-width:1179px){
-  .task{position:relative}
-  .task .task-kr{position:absolute;right:9px;top:3px;width:22px;height:22px;margin:0}
-  .task .task-play{align-self:flex-end;width:22px;height:22px;margin-bottom:3px}
+  .task{position:relative;--tp-w:31px}
+  .task .task-kr{position:absolute;right:13.5px;top:3px;width:22px;height:22px;margin:0}
+  .task .task-play{align-self:flex-end;height:22px;border-radius:11px;margin-bottom:3px}
+  .task .tp-dur{font-size:12px}
+  .task .task-play.is-long .tp-dur{font-size:10px}
 }
 
 /* =====================================================================
@@ -3651,10 +3674,18 @@ function renderCounter(){
   });
 }
 // Mọi thẻ công việc (ở buổi lẫn ở hàng chờ) cùng một chiều cao: tên tối đa 2 dòng, giờ và thời lượng
-// đứng ở cột riêng bên phải nên có hay không có giờ thì thẻ vẫn bằng nhau. Tên đầy đủ hiện khi rê chuột.
+// đứng ở cột riêng nên có hay không có giờ thì thẻ vẫn bằng nhau. Tên đầy đủ hiện khi rê chuột.
+// Thẻ ở các buổi ẩn dòng thời lượng (.tw-dur): con số đó nằm trong nút đếm ngược (taskPlayHtml). Hàng chờ vẫn hiện.
 function taskWhenHtml(a){
   const dur = taskDuration(a), timed = timeToMinutes(a.startTime) !== null;
-  return timed || dur ? `<span class="task-when">${timed ? `<b>${esc(a.startTime)}</b>` : ''}${dur ? `<span>${fmtHM(dur)}</span>` : ''}</span>` : '';
+  return timed || dur ? `<span class="task-when">${timed ? `<b>${esc(a.startTime)}</b>` : ''}${dur ? `<span class="tw-dur">${fmtHM(dur)}</span>` : ''}</span>` : '';
+}
+// Nút đếm ngược: ghi thẳng thời lượng đã lên kế hoạch (45 + dấu phút nhỏ), bấm là đếm ngược đúng số đó.
+// Việc chưa có thời lượng giữ ▶ (đếm xuôi). Máy tính và điện thoại như nhau.
+function taskPlayHtml(a){
+  const dur = Math.round(taskDuration(a));
+  const tip = dur ? `Đếm ngược ${fmtMins(dur)}` : 'Bắt đầu tập trung';
+  return `<button type="button" class="task-play${dur ? ' has-dur' : ''}${dur >= 1000 ? ' is-long' : ''}" data-play title="${tip}" aria-label="${tip}"><span class="tp-ico" aria-hidden="true">▶</span>${dur ? `<span class="tp-dur" aria-hidden="true">${dur}<small>'</small></span>` : ''}</button>`;
 }
 function taskTip(a){
   const dur = taskDuration(a), s = timeToMinutes(a.startTime);
@@ -3729,7 +3760,7 @@ function taskCardHtml(a){
     <input type="checkbox" class="task-check" data-complete ${done ? 'checked' : ''} aria-label="Hoàn thành">
     <div class="task-body" title="${esc(taskTip(a))}"><span class="task-title">${esc(a.title)}</span>${taskWhenHtml(a)}</div>
     ${krPickHtml(a)}
-    <button type="button" class="task-play" data-play title="Bắt đầu tập trung" aria-label="Bắt đầu tập trung">▶</button>
+    ${taskPlayHtml(a)}
   </div>`;
 }
 // ----- Quote trên banner: luôn hiện đủ chữ, không bao giờ cắt -----
