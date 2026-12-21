@@ -972,6 +972,17 @@ body.st-map-on .main{padding-bottom:16px}
 .smn.l0 .big{fill:var(--bg);font:800 22px var(--font-display)}
 .smn.l0 .trk{fill:color-mix(in srgb,var(--bg) 22%,transparent)}
 .smn.l0 .meta{fill:var(--bg);opacity:.72}
+.sme.e3{stroke-width:1.2;stroke-dasharray:3 4}
+.smn.smt{--nc:var(--muted)}
+.smn.smt.is-qty{--nc:var(--blue)}
+.smt .kick{font-size:8.5px}
+.smt-chk{cursor:pointer}
+.smt-chk circle{fill:var(--map-card);stroke:var(--muted);stroke-width:1.5}
+.smt-chk:hover circle{stroke:var(--st-ok);stroke-width:2}
+.smt.is-done .smt-chk circle{fill:var(--st-ok);stroke:var(--st-ok)}
+.smt-chk path{fill:none;stroke:var(--map-card);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.smt.is-done .tt{fill:var(--muted);text-decoration:line-through}
+.smt .pc{font-size:11px}
 .smf{cursor:pointer}
 .smf rect{fill:var(--map-card);stroke:var(--edge);stroke-width:1.3}
 .smf text{fill:var(--muted);font:700 11px var(--font-body)}
@@ -1037,6 +1048,8 @@ textarea.smp-desc{width:calc(100% + 18px);margin:0 -9px;color:var(--muted)}
 .task-qty,.kt-qty{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--lv3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .task.done .task-qty,.kt.done .kt-qty,.kt-qty.none{color:var(--muted)}
 .kt-qty.none{font-weight:500}
+.kr-rule{margin-top:12px}
+.peek-tasks .smp-sec,.peek-tasks .ms-hint{padding:0 8px}
 @media (min-width:761px){.task .task-title:has(+ .task-qty:last-child){margin-left:45px}}
 /* Thẻ hẹp (cột buổi ở cửa sổ nhỏ): bỏ số để tên việc không bị gãy vụn; số vẫn có khi rê chuột, ở Hàng chờ và box KR. */
 .task{container-type:inline-size}
@@ -1269,7 +1282,7 @@ textarea.smp-desc{width:calc(100% + 18px);margin:0 -9px;color:var(--muted)}
 .tf-subs{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);overflow:hidden}
 .ts-row{display:flex;align-items:center;min-height:44px;padding-left:14px}
 .ts-row + .ts-row,#fSubRows:not(:empty) + .ts-add{border-top:1px solid var(--line)}
-#fKrRow[hidden] + .tf-row,#fKrRow[hidden] + #fQtyRow[hidden] + .tf-row{border-top:0}
+#fKrRow[hidden] + .tf-row,#fKrRow[hidden] + #fKindRow[hidden] + #fQtyRow[hidden] + .tf-row{border-top:0}
 .tf-qty{position:relative;z-index:1;margin-left:auto;display:flex;align-items:center;gap:6px;padding:0 14px 0 10px;font-size:14.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 #fQtyRow .tf-qty input{width:74px;height:32px;min-width:0;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;text-align:right}
 #fQtyRow .tf-qty input:focus{outline:none;border-color:var(--cyan)}
@@ -1367,7 +1380,7 @@ textarea.smp-desc{width:calc(100% + 18px);margin:0 -9px;color:var(--muted)}
         <div class="stm" id="stMap" hidden>
           <svg id="stMapSvg" role="img" aria-label="Sơ đồ cây chiến lược"><g id="stMapG"></g></svg>
           <div class="stm-depth" id="stDepth" role="group" aria-label="Tầng hiển thị trên sơ đồ">
-            <button type="button" data-depth="1">Goal</button><button type="button" data-depth="2">Milestone</button><button type="button" data-depth="3">Key Result</button>
+            <button type="button" data-depth="1">Goal</button><button type="button" data-depth="2">Milestone</button><button type="button" data-depth="3">Key Result</button><button type="button" data-depth="4">Công việc</button>
           </div>
           <div class="stm-ctl" id="stZoom">
             <button type="button" data-mz="out" title="Thu nhỏ" aria-label="Thu nhỏ"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
@@ -1452,7 +1465,8 @@ textarea.smp-desc{width:calc(100% + 18px);margin:0 -9px;color:var(--muted)}
       <textarea id="fDesc" class="f-desc" rows="2" placeholder="Mô tả" aria-label="Mô tả"></textarea>
       <div class="tf-meta">
         <label class="tf-row" id="fKrRow"><span class="tf-label">Key Result</span><select id="fKr" class="tf-value" aria-label="Gắn vào Key Result"></select></label>
-        <div class="tf-row" id="fQtyRow" hidden title="Để trống nếu việc này không đo bằng số (việc hỗ trợ)"><span class="tf-label">Kết quả</span><span class="tf-qty"><input id="fQtyDone" inputmode="decimal" autocomplete="off" placeholder="Đã làm" aria-label="Đã làm được (để trống nếu là việc hỗ trợ)" enterkeyhint="done"><span aria-hidden="true">/</span><input id="fQtyTarget" inputmode="decimal" autocomplete="off" placeholder="Mục tiêu" aria-label="Mục tiêu của việc" enterkeyhint="done"><span class="u" id="fQtyUnit"></span></span></div>
+        <label class="tf-row" id="fKindRow" hidden><span class="tf-label">Loại việc</span><select id="fQtyKind" class="tf-value" aria-label="Loại việc"><option value="qual">Định tính · xong / chưa xong</option><option value="qty">Định lượng · nhập số</option></select></label>
+        <div class="tf-row" id="fQtyRow" hidden title="Đã làm / mục tiêu của việc; đơn vị theo Key Result"><span class="tf-label">Kết quả</span><span class="tf-qty"><input id="fQtyDone" inputmode="decimal" autocomplete="off" placeholder="Đã làm" aria-label="Đã làm được" enterkeyhint="done"><span aria-hidden="true">/</span><input id="fQtyTarget" inputmode="decimal" autocomplete="off" placeholder="Mục tiêu" aria-label="Mục tiêu của việc" enterkeyhint="done"><span class="u" id="fQtyUnit"></span></span></div>
         <label class="tf-row" id="fDateRow"><span class="tf-label">Ngày</span><input type="date" id="fDate" class="tf-value" aria-label="Ngày"><span class="tf-none" aria-hidden="true">Chưa đặt</span></label>
         <div class="tf-row"><span class="tf-label">Giờ bắt đầu</span><input id="fStart" class="tf-value tf-combo" inputmode="numeric" placeholder="Chưa đặt" aria-label="Giờ bắt đầu" enterkeyhint="done"></div>
         <div class="tf-row"><span class="tf-label">Thời lượng</span><input id="fDur" class="tf-value tf-combo" inputmode="numeric" placeholder="Chưa đặt" aria-label="Thời lượng" enterkeyhint="done"></div>
@@ -2656,8 +2670,8 @@ document.getElementById('timerDone').addEventListener('click', () => {
 //   Tầng suy ra từ độ sâu: 0 Chiến lược & tầm nhìn · 1 Goal · 2 Milestone · 3 Key Result.
 //   Mã ngắn thống nhất tiếng Anh: G1 · M1 · KR1. Công việc gắn vào KR qua activity.krId.
 //   Tiến độ luôn tính lúc hiển thị, không lưu: KR = việc xong / mọi việc gắn (kể cả việc trong
-//   hàng chờ); tầng trên = trung bình các mục con. KR đặt "Định lượng" (node.metric, xem "KR định lượng"
-//   bên dưới) thì tiến độ = cộng số của các việc / mục tiêu của KR, thay cho đếm việc xong.
+//   hàng chờ); tầng trên = trung bình các mục con. Việc định lượng chưa xong tính theo phần đã làm
+//   (xem "KR: việc định lượng + việc định tính" bên dưới).
 //   Tab có 2 lớp (ui.st.view):
 //     home – mỗi chiến lược là một box đóng: tiến độ chung + bảng các goal
 //     map  – sơ đồ cây phân nhánh kiểu Root. Bấm một thẻ -> box bên phải: xem tiến độ và sửa
@@ -2742,39 +2756,32 @@ function progressOf(node, guard=0){
   const kids = guard > 10 ? [] : childrenOf(node.id);
   const tasks = linkedTasks(node.id);
   const done = tasks.filter(isCompleted).length;
-  const m = kids.length ? null : metricOf(node);      // chỉ KR (mục cuối, nơi gắn việc) mới đo định lượng
-  let pct, num = null;
-  if(m){
-    num = qtyNum(m, tasks);
-    pct = num.target > 0 ? Math.max(0, Math.min(100, num.cur / num.target * 100)) : 0;
-  }else{
-    const parts = kids.map(k => progressOf(k, guard+1).pct);
-    if(tasks.length) parts.push(done / tasks.length * 100);
-    pct = parts.length ? parts.reduce((s,x) => s + x, 0) / parts.length : 0;
-  }
+  const parts = kids.map(k => progressOf(k, guard+1).pct);
+  // Mỗi việc ngang nhau; việc định lượng chưa xong tính phần đã làm -> KR chỉ 100% khi mọi việc đều xong.
+  if(tasks.length) parts.push(tasks.reduce((s, a) => s + taskProg(a), 0) / tasks.length * 100);
+  const pct = parts.length ? parts.reduce((s,x) => s + x, 0) / parts.length : 0;
+  const num = kids.length ? null : qtyNum(node, tasks);      // số của KR (mục cuối, nơi gắn việc)
   const res = {pct, tasks:tasks.length, done, kids:kids.length, num};
   if(progMemo) progMemo.set(node.id, res);
   return res;
 }
 const pctText = pct => `${pct >= 100 ? 100 : Math.floor(pct)}%`;
 
-// ----- KR định lượng -----
-//   Hai cách đo một KR (chọn ở box KR trên sơ đồ chiến lược):
-//   · Không định lượng (mặc định, không có node.metric hoặc type 'tasks'): KR xong khi mọi việc triển khai từ nó xong.
-//   · Định lượng: node.metric = {type:'qty', target, unit}. Mỗi việc gắn vào KR có số riêng a.qty = {target, done}
-//     (VD "Nhập 60 DN lên phần mềm": mục tiêu 60, đã làm 35), nhập ngay trong form công việc; đơn vị theo KR.
-//     Số của KR = cộng số các việc: việc đã tick xong tính đủ mục tiêu của nó (hoặc số đã làm nếu nhiều hơn),
-//     việc chưa xong tính số đã làm. Tính lúc hiển thị nên tick / bỏ tick / Hoàn tác / đồng bộ đều tự đúng.
-//     KR để trống mục tiêu thì lấy tổng mục tiêu của các việc.
-//     Một KR có thể vừa có việc đo bằng số vừa có việc không đo (để trống số = "việc hỗ trợ"): việc hỗ trợ vẫn
-//     tick xong như thường, không cộng gì vào số của KR nên không kéo % của KR xuống.
-//   Bản thử trước (21/12) có kiểu 'sum' / 'level' ghi số tay ở KR: nay đọc như 'qty'. Kiểu 'children' và nhật ký
-//   node.checkins không còn dùng (dữ liệu cũ để nguyên, không xoá).
-const METRIC_TYPES = {
-  tasks: {label:'Không định lượng · đếm việc xong', hint:'KR xong khi mọi việc triển khai từ KR này xong (VD 7/10 việc = 70%).'},
-  qty:   {label:'Định lượng · cộng số từ các việc', hint:'Việc đo bằng số nhập Kết quả trong form công việc (VD đã làm 35 / mục tiêu 60); KR cộng số của các việc đó, việc tick xong tính đủ mục tiêu. Việc để trống số là việc hỗ trợ: vẫn tick xong như thường, không cộng vào số của KR.'}
-};
-const metricOf = n => { const m = n && n.metric; return m && (m.type === 'qty' || m.type === 'sum' || m.type === 'level') ? m : null; };
+// ----- KR: việc định lượng + việc định tính -----
+//   Một KR gồm 2 phần việc, cùng tính vào tiến độ:
+//   · Việc định tính (không có a.qty): xong / chưa xong.
+//   · Việc định lượng: a.qty = {target, done} (ô trống = null). VD "Nhập 60 DN lên phần mềm": mục tiêu 60, đã làm 35.
+//     Nhập ngay trong form công việc, đơn vị theo KR. Nhập đủ mục tiêu thì việc tự tick xong.
+//   Tiến độ KR = trung bình các việc, mỗi việc ngang nhau: việc định tính 0 hoặc 1, việc định lượng chưa xong tính
+//   phần đã làm (35/60 = 0,58 việc). => KR chỉ 100% khi mọi việc của nó đều xong.
+//   Mục tiêu số của KR: node.metric = {target, unit} (VD 60 DN, để trống được). Số của KR = cộng số các việc định
+//   lượng (việc đã tick xong tính đủ mục tiêu của nó); để trống mục tiêu thì lấy tổng mục tiêu các việc. Số này để
+//   theo dõi kết quả (dòng "35 / 60 DN", "Đã giao cho việc"), không quyết định %.
+//   Tính lúc hiển thị nên tick / bỏ tick / Hoàn tác / đồng bộ đều tự đúng.
+//   (Các bản thử trước có node.metric.type và nhật ký node.checkins: type bỏ qua, nhật ký để nguyên không dùng.)
+//   KR từng chọn "đếm việc" (type 'tasks') hoặc "từ KR con" (type 'children') ở bản thử trước: không có mục tiêu số.
+const krGoalOf = n => n && n.metric && typeof n.metric === 'object' && !Array.isArray(n.metric) &&
+  n.metric.type !== 'tasks' && n.metric.type !== 'children' ? n.metric : null;
 // Số gõ kiểu Việt: "1,5" = 1.5 · "1.500.000" = 1500000 · "+3" · "-2". Sai -> null.
 function parseNum(raw){
   let s = String(raw ?? '').trim().replace(/\s+/g, '');
@@ -2787,42 +2794,57 @@ function parseNum(raw){
 }
 const fmtNum = v => Number(v || 0).toLocaleString('vi-VN', {maximumFractionDigits:2});
 const numInputVal = v => v === null || v === undefined || v === '' ? '' : String(v).replace('.', ',');
-// Số của một việc: {target, done}, ô trống = null; hai ô cùng trống thì bỏ hẳn (trả null).
+// Số của một việc định lượng: {target, done}, ô trống = null (việc định lượng chưa đặt số vẫn là việc định lượng).
 function cleanQty(q){
   if(!q || typeof q !== 'object' || Array.isArray(q)) return null;
   const num = v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Number(v);
-  const out = {target:num(q.target), done:num(q.done)};
-  return out.target === null && out.done === null ? null : out;
+  return {target:num(q.target), done:num(q.done)};
 }
 const qtyOf = a => a && a.qty && typeof a.qty === 'object' ? a.qty : null;
-// Phần một việc đóng góp cho KR: xong = đủ mục tiêu của việc (hoặc số đã làm nếu nhiều hơn); chưa xong = số đã làm.
+// Phần số một việc định lượng đóng góp cho KR: xong = đủ mục tiêu của việc (hoặc số đã làm nếu nhiều hơn); chưa xong = số đã làm.
 function qtyGot(a){
   const q = qtyOf(a), t = Number(q?.target) || 0, d = Number(q?.done) || 0;
   return isCompleted(a) ? Math.max(t, d) : d;
 }
-function qtyNum(m, tasks){
+// Phần việc đã làm, 0..1: việc định tính 0 hoặc 1; việc định lượng chưa xong = đã làm / mục tiêu của việc.
+function taskProg(a){
+  if(isCompleted(a)) return 1;
+  const q = qtyOf(a), t = Number(q?.target) || 0;
+  return t > 0 ? Math.min(1, Math.max(0, Number(q.done) || 0) / t) : 0;
+}
+// Số của KR; null khi KR chưa có việc định lượng và chưa đặt mục tiêu số.
+function qtyNum(node, tasks){
+  const g = krGoalOf(node), qt = tasks.filter(qtyOf);
+  const own = Number(g?.target) > 0 ? Number(g.target) : 0, unit = String(g?.unit || '').trim();
+  if(!qt.length && !own && !unit) return null;
   let cur = 0, planned = 0;
-  tasks.forEach(a => { cur += qtyGot(a); planned += Number(qtyOf(a)?.target) || 0; });
-  const own = Number(m.target) > 0 ? Number(m.target) : 0;
-  return {cur, target:own || planned, own, planned, unit:String(m.unit || '').trim()};
+  qt.forEach(a => { cur += qtyGot(a); planned += Number(qtyOf(a).target) || 0; });
+  return {cur, target:own || planned, own, planned, unit};
 }
 const numText = q => `${fmtNum(q.cur)}/${q.target ? fmtNum(q.target) : '?'}${q.unit ? ' ' + q.unit : ''}`;
-// Dòng chữ cho tooltip thẻ việc ('' khi KR không định lượng).
-function taskQtyText(a){
-  const kr = a.krId ? nodeById(a.krId) : null, m = kr ? metricOf(kr) : null;
-  if(!m) return '';
-  const t = Number(qtyOf(a)?.target) || 0, got = qtyGot(a), unit = String(m.unit || '').trim();
-  return !t && !got ? 'Việc hỗ trợ (không đo bằng số)' : `Kết quả: ${fmtNum(got)}${t ? '/' + fmtNum(t) : ''}${unit ? ' ' + unit : ''}`;
+const krUnitOf = a => String(krGoalOf(a.krId ? nodeById(a.krId) : null)?.unit || '').trim();
+// "35/60 DN" của một việc định lượng ('' với việc định tính).
+function qtyLabel(a, withUnit=true){
+  const q = qtyOf(a);
+  if(!q) return '';
+  const t = Number(q.target) || 0, got = qtyGot(a), unit = withUnit ? krUnitOf(a) : '';
+  return t || got ? `${fmtNum(got)}${t ? '/' + fmtNum(t) : ''}${unit ? ' ' + unit : ''}` : 'chưa đặt số';
 }
-// "35/60" trên thẻ của việc gắn vào KR định lượng ('' khi KR không định lượng).
+// Dòng chữ cho tooltip thẻ việc.
+const taskQtyText = a => qtyOf(a) ? `Việc định lượng: ${qtyLabel(a)}` : '';
+// "35/60" trên thẻ việc định lượng ('' với việc định tính).
 function taskQtyHtml(a, cls='task-qty'){
-  const kr = a.krId ? nodeById(a.krId) : null, m = kr ? metricOf(kr) : null;
-  if(!m) return '';
-  const t = Number(qtyOf(a)?.target) || 0, got = qtyGot(a), unit = String(m.unit || '').trim();
-  if(!t && !got) return cls === 'kt-qty' ? '<span class="kt-qty none" title="Việc không đo bằng số: vẫn tính xong / chưa xong, không cộng vào số của KR. Mở việc để nhập số nếu cần.">việc hỗ trợ</span>' : '';
-  const tip = `Kết quả: ${fmtNum(got)}${t ? ' / ' + fmtNum(t) : ''}${unit ? ' ' + unit : ''}${isCompleted(a) && t > (Number(qtyOf(a)?.done) || 0) ? ' (việc đã xong, tính đủ mục tiêu)' : ''}`;
-  return `<span class="${cls}" title="${esc(tip)}">${esc(fmtNum(got))}${t ? '/' + esc(fmtNum(t)) : ''}</span>`;
+  const q = qtyOf(a);
+  if(!q) return '';
+  const t = Number(q.target) || 0, got = qtyGot(a);
+  if(!t && !got) return cls === 'kt-qty' ? '<span class="kt-qty none" title="Mở việc để đặt mục tiêu và số đã làm">chưa đặt số</span>' : '';
+  const tip = `Đã làm ${qtyLabel(a)}${isCompleted(a) && t > (Number(q.done) || 0) ? ' (việc đã xong, tính đủ mục tiêu)' : ''}`;
+  return `<span class="${cls}" title="${esc(tip)}">${esc(qtyLabel(a, false))}</span>`;
 }
+// Thứ tự việc của một KR: việc định lượng trước, chưa xong trước, rồi theo ngày giờ.
+const krTaskOrder = tasks => [...tasks].sort((a,b) =>
+  ((qtyOf(a) ? 0 : 1) - (qtyOf(b) ? 0 : 1)) || (isCompleted(a) - isCompleted(b)) || ((a.date ? 0 : 1) - (b.date ? 0 : 1)) ||
+  String(a.date || '').localeCompare(String(b.date || '')) || String(a.startTime || '').localeCompare(String(b.startTime || '')));
 // Ngày gần nhất tính từ mục đó trở lên (chỉ dùng để xếp thứ tự ưu tiên trong Hàng chờ).
 function dueInfo(node){
   let n = node, guard = 0;
@@ -2874,10 +2896,9 @@ function whenText(t){
   return t.date ? fmtShort(t.date) + (t.startTime ? ' · ' + t.startTime : '') : 'Hàng chờ';
 }
 // Danh sách công việc của một KR (box bên phải sơ đồ và cửa sổ xem nhanh ở tab Kế hoạch).
-function krTasksHtml(node){
-  const tasks = [...linkedTasks(node.id)].sort((a,b) =>
-    (isCompleted(a) - isCompleted(b)) || ((a.date ? 0 : 1) - (b.date ? 0 : 1)) ||
-    String(a.date || '').localeCompare(String(b.date || '')) || String(a.startTime || '').localeCompare(String(b.startTime || '')));
+// part 'qty' / 'qual' = chỉ việc định lượng / định tính.
+function krTasksHtml(node, part){
+  const tasks = krTaskOrder(linkedTasks(node.id).filter(a => !part || (part === 'qty') === !!qtyOf(a)));
   return `<div class="kr-tasks">${tasks.map(t => {
     const done = isCompleted(t);
     return `<div class="kt ${done ? 'done' : ''}" data-task="${esc(t.id)}">
@@ -2887,25 +2908,30 @@ function krTasksHtml(node){
     </div>`;
   }).join('')}</div>`;
 }
-// KR định lượng: dòng "35 / 60 DN" (box sơ đồ + cửa sổ xem nhanh KR) và chọn cách đo (chỉ box KR trên sơ đồ).
+// Số của KR: dòng "35 / 60 DN" (box sơ đồ + cửa sổ xem nhanh KR).
 function numLineHtml(q){
   const tail = q.own ? '' : q.target ? ' · mục tiêu = tổng các việc' : ' (chưa đặt mục tiêu)';
-  const alloc = q.own ? `<span class="alloc ${q.planned + 1e-9 < q.own ? 'short' : ''}" title="Cộng mục tiêu của các việc đã giao, so với mục tiêu của KR">Đã giao cho việc ${esc(fmtNum(q.planned))}/${esc(fmtNum(q.own))}</span>` : '';
+  const alloc = q.own ? `<span class="alloc ${q.planned + 1e-9 < q.own ? 'short' : ''}" title="Cộng mục tiêu của các việc định lượng, so với mục tiêu số của KR">Đã giao cho việc ${esc(fmtNum(q.planned))}/${esc(fmtNum(q.own))}</span>` : '';
   return `<div class="ms-num"><b>${esc(fmtNum(q.cur))}</b><span>/ ${q.target ? esc(fmtNum(q.target)) : '?'}${q.unit ? ' ' + esc(q.unit) : ''}${esc(tail)}</span>${alloc}</div>`;
 }
-function metricSetupHtml(n, lvl, p){
-  if(lvl < MAX_LEVEL) return '';
-  const m = metricOf(n), type = m ? 'qty' : 'tasks';
-  const opts = Object.entries(METRIC_TYPES).map(([k, t]) => `<option value="${k}" ${k === type ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
-  let h = `<div class="ms-grid"><span>Cách đo</span><select data-ms="type" aria-label="Cách đo Key Result">${opts}</select>`;
-  if(m){
-    const auto = p?.num?.planned ? `Trống = ${fmtNum(p.num.planned)}` : 'VD: 60';
-    h += `<span>Mục tiêu</span><div class="ms-pair">
-        <input data-ms="target" inputmode="decimal" autocomplete="off" placeholder="${esc(auto)}" value="${esc(numInputVal(m.target))}" aria-label="Mục tiêu của Key Result">
-        <input data-ms="unit" autocomplete="off" placeholder="Đơn vị: DN, meeting, tỷ…" value="${esc(m.unit || '')}" aria-label="Đơn vị">
-      </div>`;
-  }
-  return h + `<div class="ms-hint">${esc(METRIC_TYPES[type].hint)}</div></div>`;
+// Mục tiêu số của KR (chỉ box KR trên sơ đồ).
+function krGoalHtml(n, p){
+  const g = krGoalOf(n) || {};
+  const auto = p?.num?.planned ? `Trống = ${fmtNum(p.num.planned)}` : 'VD: 60';
+  return `<div class="ms-grid"><span>Mục tiêu số</span><div class="ms-pair">
+      <input data-ms="target" inputmode="decimal" autocomplete="off" placeholder="${esc(auto)}" value="${esc(numInputVal(g.target))}" aria-label="Mục tiêu số của Key Result">
+      <input data-ms="unit" autocomplete="off" placeholder="Đơn vị: DN, meeting, tỷ…" value="${esc(g.unit || '')}" aria-label="Đơn vị">
+    </div></div>`;
+}
+// Hai phần việc của KR. addBox (chỉ box sơ đồ) = có ô thêm việc; cửa sổ xem nhanh bỏ qua phần chưa có việc.
+function krPartsHtml(n, addBox){
+  const tasks = linkedTasks(n.id), qt = tasks.filter(qtyOf), ql = tasks.filter(a => !qtyOf(a));
+  const sec = (name, list) => `<div class="smp-sec">${name}${list.length ? ` <span>${list.filter(isCompleted).length}/${list.length}</span>` : ''}</div>`;
+  let h = '';
+  if(addBox || qt.length) h += sec('Việc định lượng', qt) + krTasksHtml(n, 'qty') + (addBox ? addBox('qtask', 'Thêm việc định lượng · VD: Nhập DN lên CRM / 60') : '');
+  if(addBox || ql.length) h += sec('Việc định tính', ql) + krTasksHtml(n, 'qual') + (addBox ? addBox('task', 'Thêm việc định tính') : '');
+  if(!tasks.length && !addBox) h += sec('Công việc', []);
+  return h + '<div class="ms-hint kr-rule">KR hoàn thành khi mọi việc định lượng và định tính đều xong. Việc định lượng chưa xong tính theo phần đã làm (35/60 = 0,58 việc).</div>';
 }
 
 // ----- Trang chủ: mỗi chiến lược là một box đóng -----
@@ -3018,16 +3044,18 @@ const MAPV = {k:1, tx:0, ty:0, key:null, W:0, H:0, rootY:0, lay:new Map(), sel:n
   depth:null, autoD:MAX_LEVEL, fold:new Map(), fresh:new Set(), needFit:true};
 const MFONT = "'Be Vietnam Pro', system-ui, sans-serif";
 const MBODY = "Inter, system-ui, sans-serif";
-const MW = [270, 226, 216, 210];               // độ rộng thẻ theo tầng
+const MW = [270, 226, 216, 210, 206];          // độ rộng thẻ theo tầng (tầng 4 = công việc của KR)
 const MGX = 54;                                 // khoảng cách giữa hai cột
 const MCOLX = MW.map((w, i) => MW.slice(0, i).reduce((s, x) => s + x + MGX, 0));
-const MGAP = [24, 14, 10, 10];                  // khoảng cách giữa các nhánh con, theo tầng của cha
+const MGAP = [24, 14, 10, 8, 8];                // khoảng cách giữa các nhánh con, theo tầng của cha
 const MTXT = [                                  // [độ đậm, cỡ chữ, cao dòng, số dòng tối đa]
   [700, 15, 21, 4],
   [700, 13.5, 19, 3],
   [600, 13, 18, 3],
-  [600, 12.5, 17.5, 3]
+  [600, 12.5, 17.5, 3],
+  [500, 12, 16.5, 2]
 ];
+const TASK_LVL = MAX_LEVEL + 1;                 // tầng công việc trên sơ đồ (nối ra từ KR)
 const META_FONT = `500 11px ${MBODY}`;
 const NOTE_FONT = `600 10px ${MBODY}`;
 const FIT = {padX:28, top:58, bottom:30};
@@ -3060,8 +3088,7 @@ function wrapLines(ctx, text, maxW, maxLines){
 // Số mục con đã xong · ngày (chỉ ghi ngày). Nằm cùng hàng với mã ở phía trên thẻ nên thẻ nào cũng gọn như nhau.
 function nodeNote(n, lvl, p){
   const parts = [];
-  if(p.num) parts.push(numText(p.num));
-  else if(lvl >= MAX_LEVEL){ if(p.tasks) parts.push(`${p.done}/${p.tasks} việc`); }
+  if(lvl >= MAX_LEVEL){ if(p.num) parts.push(numText(p.num)); if(p.tasks) parts.push(`${p.done}/${p.tasks} việc`); }
   else if(lvl){
     const kids = childrenOf(n.id);
     if(kids.length) parts.push(`${kids.filter(k => progressOf(k).pct >= 100).length}/${kids.length} ${lvl === 1 ? 'milestone' : 'KR'}`);
@@ -3091,14 +3118,51 @@ function nodeBox(n, lvl){
   }
   return b;
 }
+// Thẻ công việc trên sơ đồ: ô tick bên trái, tên tối đa 2 dòng; việc định lượng có thêm thanh + "35/60 DN".
+function taskBox(a){
+  const ctx = mapCtx || (mapCtx = document.createElement('canvas').getContext('2d'));
+  const [fw, fs, lh, maxL] = MTXT[TASK_LVL], w = MW[TASK_LVL];
+  ctx.font = `${fw} ${fs}px ${MFONT}`;
+  const lines = wrapLines(ctx, a.title || 'Công việc', w - 44, maxL);
+  const q = qtyOf(a);
+  const b = {n:a, task:true, lvl:TASK_LVL, w, lines, fw, fs, lh, labH:15, q, done:isCompleted(a), p:{pct:taskProg(a) * 100},
+    note:whenText(a), hasKids:false, open:false, kids:[]};
+  b.tTop = 9;
+  b.by = b.tTop + lines.length * lh + 6;
+  if(q){
+    b.qtxt = qtyLabel(a);
+    ctx.font = `800 11px ${MBODY}`;
+    b.qw = ctx.measureText(b.qtxt).width;
+  }
+  b.h = Math.round(q ? b.by + 15 : b.by + 3);
+  return b;
+}
+function taskSvg(b){
+  const a = b.n, base = b.tTop + Math.round(b.lh * 0.74);
+  const title = `<text class="tt" style="font:${b.fw} ${b.fs}px ${MFONT}">${b.lines.map((ln, i) => `<tspan x="32" y="${r1(base + i * b.lh)}">${esc(ln)}</tspan>`).join('')}</text>`;
+  let s = `<g class="smn smt${b.done ? ' is-done' : ''}${b.q ? ' is-qty' : ''}" data-tid="${esc(a.id)}" transform="translate(${r1(b.x)},${r1(b.y)})"><title>${esc(taskTip(a))}</title>`;
+  s += `<rect class="card" width="${b.w}" height="${b.h}" rx="10"/>`;
+  s += `<text class="kick" x="2" y="-6">${b.q ? 'VIỆC ĐỊNH LƯỢNG' : 'VIỆC ĐỊNH TÍNH'}</text>`;
+  if(b.note) s += `<text class="meta" x="${b.w - 2}" y="-6" text-anchor="end" style="font:${NOTE_FONT}">${esc(b.note)}</text>`;
+  s += `<g class="smt-chk" data-tcheck transform="translate(17,${r1(b.tTop + b.lh / 2)})"><title>${b.done ? 'Bỏ đánh dấu xong' : 'Đánh dấu xong'}</title><circle r="7.5"/>${b.done ? '<path d="M-3.3 0.2l2.2 2.2 4.2-4.4"/>' : ''}</g>`;
+  s += title;
+  if(b.q){
+    s += svgBar(32, b.by, Math.max(24, b.w - 32 - 12 - b.qw - 8), 5, b.p.pct);
+    s += `<text class="pc" x="${b.w - 12}" y="${r1(b.by + 6)}" text-anchor="end">${esc(b.qtxt)}</text>`;
+  }
+  return s + '</g>';
+}
 const mapDepthNow = () => MAPV.depth ?? MAPV.autoD;
 function layoutMap(root, depth, useFold){
   function build(n, lvl){
     const b = nodeBox(n, lvl);
     const kids = lvl < MAX_LEVEL ? childrenOf(n.id) : [];
-    b.hasKids = kids.length > 0;
+    // KR: nối ra các việc triển khai. Định lượng trước; giữ nguyên thứ tự khi tick để thẻ không chạy khỏi con trỏ.
+    const tasks = lvl === MAX_LEVEL ? [...linkedTasks(n.id)].sort((a,b) => (qtyOf(a) ? 0 : 1) - (qtyOf(b) ? 0 : 1)) : [];
+    b.hasKids = kids.length > 0 || tasks.length > 0;
+    b.nTasks = tasks.length;
     b.open = b.hasKids && (lvl === 0 || (useFold && MAPV.fold.has(n.id) ? MAPV.fold.get(n.id) : lvl < depth));
-    b.kids = b.open ? kids.map(k => build(k, lvl + 1)) : [];
+    b.kids = !b.open ? [] : tasks.length ? tasks.map(taskBox) : kids.map(k => build(k, lvl + 1));
     return b;
   }
   const L = build(root, 0);
@@ -3154,8 +3218,10 @@ function nodeSvg(b){
     if(done) s += `<g class="chk" transform="translate(${b.w - 9},0)"><circle r="8.5"/><path d="M-3.6 0.2l2.4 2.4 4.6-4.8"/></g>`;
   }
   if(b.hasKids && b.lvl){
-    const lbl = b.open ? '−' : '+' + (subtreeIds(n.id).size - 1), pw = Math.max(22, lbl.length * 7 + 12);
-    s += `<g class="smf" data-fold="${esc(n.id)}" transform="translate(${r1(b.w - 5 + pw / 2)},${r1(b.h / 2)})"><title>${b.open ? 'Thu gọn nhánh' : `Mở nhánh (${lbl.slice(1)} mục)`}</title><rect x="${-pw / 2}" y="-10" width="${pw}" height="20" rx="10"/><text y="4" text-anchor="middle">${lbl}</text></g>`;
+    const cnt = b.lvl >= MAX_LEVEL ? b.nTasks : subtreeIds(n.id).size - 1;
+    const lbl = b.open ? '−' : '+' + cnt, pw = Math.max(22, lbl.length * 7 + 12);
+    const tip = b.open ? (b.lvl >= MAX_LEVEL ? 'Ẩn công việc' : 'Thu gọn nhánh') : b.lvl >= MAX_LEVEL ? `Hiện ${cnt} công việc` : `Mở nhánh (${cnt} mục)`;
+    s += `<g class="smf" data-fold="${esc(n.id)}" transform="translate(${r1(b.w - 5 + pw / 2)},${r1(b.h / 2)})"><title>${tip}</title><rect x="${-pw / 2}" y="-10" width="${pw}" height="20" rx="10"/><text y="4" text-anchor="middle">${lbl}</text></g>`;
   }
   return s + '</g>';
 }
@@ -3165,10 +3231,10 @@ function drawMap(M){
     const cy = b.y + b.h / 2;
     b.kids.forEach(k => {
       const x1 = b.x + b.w, x2 = k.x, y2 = k.y + k.h / 2, mx = (x1 + x2) / 2;
-      edges += `<path class="sme e${Math.min(b.lvl, 2)}" d="M${r1(x1)} ${r1(cy)}C${r1(mx)} ${r1(cy)} ${r1(mx)} ${r1(y2)} ${r1(x2)} ${r1(y2)}"/>`;
+      edges += `<path class="sme e${b.lvl >= MAX_LEVEL ? 3 : Math.min(b.lvl, 2)}" d="M${r1(x1)} ${r1(cy)}C${r1(mx)} ${r1(cy)} ${r1(mx)} ${r1(y2)} ${r1(x2)} ${r1(y2)}"/>`;
       walk(k);
     });
-    nodes += nodeSvg(b);
+    nodes += b.task ? taskSvg(b) : nodeSvg(b);
   })(M.L);
   $('stMapG').innerHTML = `<g class="sm-edges">${edges}</g>${nodes}`;
 }
@@ -3327,14 +3393,15 @@ function renderMapPanel(){
       <textarea class="smp-in smp-title" data-title data-id="${esc(n.id)}" rows="1" placeholder="Tên ${esc(name)}" aria-label="Tên ${esc(lvl ? nodeCode(n, lvl) : name)}">${esc(n.title)}</textarea>
       ${!lvl || n.desc ? `<textarea class="smp-in smp-desc" data-desc data-id="${esc(n.id)}" rows="1" placeholder="Mô tả" aria-label="Mô tả">${esc(n.desc || '')}</textarea>` : ''}
       <div class="smp-prog">${barHtml(prog.pct)}<b>${pctText(prog.pct)}</b></div>
-      ${prog.num ? numLineHtml(prog.num) : ''}${metricSetupHtml(n, lvl, prog)}`;
+      ${prog.num ? numLineHtml(prog.num) : ''}${lvl >= MAX_LEVEL ? krGoalHtml(n, prog) : ''}`;
   if(lvl < MAX_LEVEL){
     const done = kids.filter(k => progressOf(k).pct >= 100).length;
     h += `<div class="smp-sec">${esc(LEVELS[lvl + 1].name)}${kids.length ? ` <span>${done}/${kids.length}</span>` : ''}</div>
       ${kids.map(k => kidRowHtml(k, lvl + 1)).join('')}${addBox('node', LEVELS[lvl + 1].add)}`;
   }
-  if(lvl >= MAX_LEVEL || prog.tasks){   // (mục từng là KR rồi đổi tầng vẫn còn việc gắn trực tiếp)
-    h += `<div class="smp-sec">Công việc${prog.tasks ? ` <span>${prog.done}/${prog.tasks}</span>` : ''}</div>${krTasksHtml(n)}${lvl >= MAX_LEVEL ? addBox('task', 'Thêm công việc') : ''}`;
+  if(lvl >= MAX_LEVEL) h += krPartsHtml(n, addBox);
+  else if(prog.tasks){   // (mục từng là KR rồi đổi tầng vẫn còn việc gắn trực tiếp)
+    h += `<div class="smp-sec">Công việc <span>${prog.done}/${prog.tasks}</span></div>${krTasksHtml(n)}`;
   }
   panel.innerHTML = h + '</div>';
   panel.hidden = false;
@@ -3366,6 +3433,12 @@ function toggleFold(id){
 function mapTap(t){
   const f = t.closest?.('[data-fold]');
   if(f){ toggleFold(f.dataset.fold); return; }
+  const tg = t.closest?.('[data-tid]');      // thẻ công việc: bấm ô tròn = xong / chưa xong, bấm thẻ = mở form
+  if(tg){
+    const act = findAct(tg.dataset.tid);
+    if(act){ if(t.closest('[data-tcheck]')) setTaskDone(act, !isCompleted(act)); else openTaskEditor({id:act.id}); }
+    return;
+  }
   const g = t.closest?.('[data-nid]');
   if(g){ selectMapNode(g.dataset.nid); return; }
   if(MAPV.sel){ MAPV.sel = null; renderStrategy(true); }
@@ -3479,6 +3552,11 @@ function addUnder(parent, titles, kind){
   flushTitleSave();
   let last = null;
   if(kind === 'task') titles.forEach(t => addQueueTask(t, parent.id));
+  else if(kind === 'qtask') titles.forEach(t => {
+    const m = t.match(/^(.*\S)\s+[\/|]\s*([\d.,]+)$/), target = m ? parseNum(m[2]) : null;
+    const a = addQueueTask(m && target !== null ? m[1] : t, parent.id);
+    a.qty = {target:target !== null && target >= 0 ? target : null, done:null};
+  });
   else{
     MAPV.fresh.clear();
     titles.forEach(t => { last = newNode(parent.id, t).id; MAPV.fresh.add(last); });
@@ -3545,27 +3623,20 @@ stPanel.addEventListener('change', e => {
   if(t.matches('[data-ms]')){ const n = boxNode(); if(n) setMetricField(n, t); return; }
   if(t.matches('[data-kt-done]')){ const act = findAct(t.closest('[data-task]')?.dataset.task); if(act) setTaskDone(act, t.checked); }
 });
-// Cách đo của KR đang mở. Đổi kiểu: vẽ lại box ngay (ô mục tiêu hiện ra / ẩn đi).
-// Đổi mục tiêu / đơn vị: sơ đồ đổi ngay, box chờ rời ô mới vẽ lại để không cướp con trỏ khi bấm sang ô bên cạnh.
+// Mục tiêu số của KR đang mở: sơ đồ đổi ngay, box chờ rời ô mới vẽ lại để không cướp con trỏ khi bấm sang ô bên cạnh.
 function setMetricField(n, el){
   flushTitleSave();
-  const key = el.dataset.ms;
-  if(key === 'type'){
-    if(el.value === 'qty'){
-      n.metric = Object.assign({unit:'', target:null}, n.metric || {}, {type:'qty'});
-      delete n.metric.period; delete n.metric.perTask;      // trường của bản thử ghi số tay
-    }else if(n.metric) n.metric.type = 'tasks';      // giữ mục tiêu, đơn vị để đổi lại không phải gõ lại
-  }else{
-    if(!metricOf(n)) return;
-    if(key === 'target'){
-      const raw = el.value.trim(), v = raw ? parseNum(raw) : null;
-      if(raw && (v === null || v < 0)){ toast('Nhập một số từ 0 trở lên, VD 60 hoặc 1,5.'); el.value = numInputVal(n.metric.target); return; }
-      n.metric.target = v;
-    }else if(key === 'unit') n.metric.unit = el.value.trim().slice(0, 24);
-  }
+  const key = el.dataset.ms, g = Object.assign({target:null, unit:''}, krGoalOf(n) || {});
+  if(key === 'target'){
+    const raw = el.value.trim(), v = raw ? parseNum(raw) : null;
+    if(raw && (v === null || v < 0)){ toast('Nhập một số từ 0 trở lên, VD 60 hoặc 1,5.'); el.value = numInputVal(g.target); return; }
+    g.target = v;
+  }else if(key === 'unit') g.unit = el.value.trim().slice(0, 24);
+  else return;
+  delete g.type; delete g.period; delete g.perTask;      // trường của các bản thử trước
+  if(g.target === null && !g.unit) delete n.metric; else n.metric = g;
   save();
-  if(el.matches('select')) keepStill(MAPV.sel, () => renderStrategy(true));
-  else{ strategyRenderPending = true; redrawMap(); }
+  strategyRenderPending = true; redrawMap();
   renderPlan();
 }
 stPanel.addEventListener('input', e => {
@@ -4267,7 +4338,7 @@ function laneHtml(x, tasks){
   const key = x ? x.n.id : '', name = x ? nodeName(x.n) : 'Khác';
   const label = `Thêm việc vào “${name}”`;
   const bar = x ? `<button type="button" class="qlane-bar" data-q-kr="${esc(key)}" title="${esc(nodeTip(x.n, x.p, levelOf(x.n)))}">
-      <span class="qlane-name">${esc(name)}</span><span class="qlane-num"><strong>${pctText(x.p.pct)}</strong><small>${x.p.num ? esc(numText(x.p.num)) : `${x.p.done}/${x.p.tasks} việc`}</small></span>
+      <span class="qlane-name">${esc(name)}</span><span class="qlane-num"><strong>${pctText(x.p.pct)}</strong><small>${x.p.done}/${x.p.tasks} việc${x.p.num ? ' · ' + esc(numText(x.p.num)) : ''}</small></span>
     </button>` : `<div class="qlane-bar is-other"><span class="qlane-name">Khác</span><span class="qlane-num"><small>${tasks.length} việc</small></span></div>`;
   const add = `<button type="button" class="qlane-add" data-q-add="${esc(key)}" title="${esc(label)}" aria-label="${esc(label)}">＋</button>`;
   const list = tasks.length ? tasks.map(qchipHtml).join('') : `<button type="button" class="qlane-none" data-q-add="${esc(key)}" title="${esc(label)}">＋ Thêm việc</button>`;
@@ -4393,8 +4464,7 @@ function renderKrPeek(){
     <div class="smp-prog">${barHtml(p.pct)}<b>${pctText(p.pct)}</b></div>
     ${p.num ? numLineHtml(p.num) : ''}
     ${up.length ? `<div class="peek-up">${up.map(u => { const l = levelOf(u), q = progressOf(u); return `<div class="peek-row" title="${esc(nodeTip(u, q, l))}">${lvlChip(u, l, true)}<span class="nm">${esc(nodeName(u))}</span>${barHtml(q.pct)}<span class="pc">${pctText(q.pct)}</span></div>`; }).join('')}</div>` : ''}
-    <div class="smp-sec">Công việc <span>${p.done}/${p.tasks}</span></div>
-    <div class="peek-tasks">${krTasksHtml(n)}</div>`;
+    <div class="peek-tasks">${krPartsHtml(n, null)}</div>`;
   endProgressPass();
   box.querySelector('.peek-tasks').scrollTop = top;
 }
@@ -4818,14 +4888,15 @@ $('winCard').addEventListener('mouseleave', () => {
 let editor = null;   // {id|null, levelInitial, ctxPart, lockPart, autoStart, wasQueued, subs, subsInitial, path, frames}
 const taskModal = $('taskModal');
 const fTitle = $('fTitle'), fDesc = $('fDesc'), fKr = $('fKr'), fDate = $('fDate'), fStart = $('fStart'), fDur = $('fDur');
-const fQtyDone = $('fQtyDone'), fQtyTarget = $('fQtyTarget');
-// Dòng "Kết quả" (đã làm / mục tiêu của việc) chỉ hiện ở việc gốc, khi Key Result đang chọn là định lượng.
-const editorQtyKr = () => { const kr = nodeById(fKr.value); return kr && metricOf(kr) ? kr : null; };
+const fQtyDone = $('fQtyDone'), fQtyTarget = $('fQtyTarget'), fQtyKind = $('fQtyKind');
+// "Loại việc" (định tính / định lượng) chỉ hiện ở việc gốc có gắn Key Result; dòng "Kết quả" chỉ với việc định lượng.
 function refreshQtyRow(){
-  const kr = editor && !editor.path.length ? editorQtyKr() : null;
-  $('fQtyRow').hidden = !kr;
-  $('fQtyUnit').textContent = kr ? String(kr.metric.unit || '').trim() : '';
+  const kr = editor && !editor.path.length ? nodeById(fKr.value) : null;
+  $('fKindRow').hidden = !kr;
+  $('fQtyRow').hidden = !kr || fQtyKind.value !== 'qty';
+  $('fQtyUnit').textContent = kr ? String(krGoalOf(kr)?.unit || '').trim() : '';
 }
+fQtyKind.addEventListener('change', refreshQtyRow);
 const editorDur = () => Number(parseDuration(fDur.value)) || 0;
 const editorQueued = () => !isDateStr(fDate.value);
 const editorDate = () => editorQueued() ? viewDate : fDate.value;
@@ -4908,14 +4979,14 @@ function refreshEditorInfo(){
 // Các ô đang hiện trên form (của việc gốc hoặc của việc con đang mở).
 function readInputs(){
   return {title:fTitle.value, desc:fDesc.value, kr:fKr.value, mode:editorQueued() ? 'queue' : 'date', date:fDate.value, start:fStart.value, dur:fDur.value,
-    qd:fQtyDone.value, qt:fQtyTarget.value};
+    qk:fQtyKind.value, qd:fQtyDone.value, qt:fQtyTarget.value};
 }
 function writeInputs(f){
   fTitle.value = f.title || '';
   fDesc.value = f.desc || '';
   if(f.kr !== undefined && fKr.querySelector(`option[value="${CSS.escape(f.kr)}"]`)) fKr.value = f.kr;
   fDate.value = f.date || '';
-  fQtyDone.value = f.qd || ''; fQtyTarget.value = f.qt || '';
+  fQtyKind.value = f.qk === 'qty' ? 'qty' : 'qual'; fQtyDone.value = f.qd || ''; fQtyTarget.value = f.qt || '';
   startCombo.set(f.start || '');
   const d = parseDuration(f.dur || '');
   if(d === null){ durCombo.set(''); fDur.value = String(f.dur); } else durCombo.set(d || '');
@@ -4940,7 +5011,7 @@ function applyEditorFields(f){
   fDate.value = queued ? '' : f.date;
   startCombo.set(queued ? '' : parseClock(f.start || '') || '');
   durCombo.set(parseDuration(f.dur || '') || '');
-  fQtyDone.value = f.qd || ''; fQtyTarget.value = f.qt || '';
+  fQtyKind.value = f.qk === 'qty' ? 'qty' : 'qual'; fQtyDone.value = f.qd || ''; fQtyTarget.value = f.qt || '';
   if(Array.isArray(f.subs)) editor.subs = cleanSubs(cloneSubs(f.subs));
 }
 // Có gì chưa lưu: ô đang hiện, cây việc con, hay ô của một cấp phía trên đang tạm cất.
@@ -4987,9 +5058,10 @@ function openTaskEditor({id=null, date=null, daypart=null, krId=null, mode=null,
   durCombo.set(act?.durationMinutes || '');
   // Việc đã tick xong tính đủ mục tiêu, nên ô "Đã làm" hiện đúng số đang được tính cho KR.
   const q = qtyOf(act), qt = Number(q?.target) || 0;
+  fQtyKind.value = q ? 'qty' : 'qual';
   fQtyTarget.value = numInputVal(q?.target);
   fQtyDone.value = numInputVal(act && isCompleted(act) && qt ? Math.max(qt, Number(q?.done) || 0) : q?.done);
-  editor.qtyInitial = {qd:fQtyDone.value, qt:fQtyTarget.value};
+  editor.qtyInitial = {qk:fQtyKind.value, qd:fQtyDone.value, qt:fQtyTarget.value};
   if(!act && m === 'date') autoFillStart();
   editor.levelInitial = JSON.stringify(readInputs());
   if(restore){ applyEditorFields(restore); editor.autoStart = false; }
@@ -5210,14 +5282,17 @@ function saveEditor(toQueue=false){
     if(start === null){ markInvalid(fStart, 'Giờ chưa đúng (VD: 9:30, 930, 21h15).'); return; }
     date = editorQueued() ? (start ? viewDate : null) : fDate.value;
   }
-  // Số của việc: chỉ ghi khi dòng Kết quả đang hiện và có sửa (undefined = để nguyên, null = xoá số).
+  // Loại việc + số của việc định lượng: chỉ ghi khi có sửa (undefined = để nguyên, null = thành việc định tính).
   let qty;
-  if(!$('fQtyRow').hidden && (fQtyDone.value !== editor.qtyInitial?.qd || fQtyTarget.value !== editor.qtyInitial?.qt)){
-    const rd = fQtyDone.value.trim(), rt = fQtyTarget.value.trim();
-    const d = rd ? parseNum(rd) : null, t = rt ? parseNum(rt) : null;
-    if(rd && (d === null || d < 0)){ markInvalid(fQtyDone, 'Nhập số đã làm, VD 35 hoặc 1,5.'); return; }
-    if(rt && (t === null || t < 0)){ markInvalid(fQtyTarget, 'Nhập mục tiêu của việc, VD 60.'); return; }
-    qty = cleanQty({target:t, done:d});
+  const qi = editor.qtyInitial || {};
+  if(!$('fKindRow').hidden && (fQtyKind.value !== qi.qk || fQtyDone.value !== qi.qd || fQtyTarget.value !== qi.qt)){
+    if(fQtyKind.value === 'qty'){
+      const rd = fQtyDone.value.trim(), rt = fQtyTarget.value.trim();
+      const d = rd ? parseNum(rd) : null, t = rt ? parseNum(rt) : null;
+      if(rd && (d === null || d < 0)){ markInvalid(fQtyDone, 'Nhập số đã làm, VD 35 hoặc 1,5.'); return; }
+      if(rt && (t === null || t < 0)){ markInvalid(fQtyTarget, 'Nhập mục tiêu của việc, VD 60.'); return; }
+      qty = {target:t, done:d};
+    }else qty = null;
   }
   const now = new Date().toISOString();
   let act = editor.id ? findAct(editor.id) : null;
@@ -5234,7 +5309,7 @@ function saveEditor(toQueue=false){
   const subs = cleanSubs(cloneSubs(editor.subs)), diff = subDoneDiff(subList(act), subs);
   if(subs.length) act.subtasks = subs; else delete act.subtasks;
   // Có mục tiêu thì số quyết định xong hay chưa: đạt đủ (VD 60/60) = xong; việc đã xong mà sửa xuống dưới mục tiêu = mở lại.
-  const qReach = qty && qty.target > 0 ? (qty.done || 0) >= qty.target : null;
+  const qReach = qty && qty.target > 0 && qty.done !== null ? qty.done >= qty.target : null;
   const finished = !isCompleted(act) && ((diff.ticked && subs.every(isCompleted)) || qReach === true);
   const reopened = !finished && isCompleted(act) && (diff.reopened || qReach === false);
   if(finished) markCompleted(act, true);
