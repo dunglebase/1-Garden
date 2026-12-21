@@ -1024,6 +1024,32 @@ textarea.smp-desc{width:calc(100% + 18px);margin:0 -9px;color:var(--muted)}
 .smp-add{display:flex;align-items:center;gap:2px;margin:3px -8px 0 -2px;color:var(--lv3);font-weight:700}
 .smp-add .smp-in{flex:1}
 .smp .kr-tasks{margin:0 -8px}
+/* Đo bằng số: cách đo, mục tiêu, nhật ký ghi số (dùng chung cho box sơ đồ và cửa sổ xem nhanh KR) */
+.ms-num{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px;margin:7px 0 0;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ms-num b{font-family:var(--font-display);font-size:17px;font-weight:800;color:var(--ink)}
+.ms-num .pace{margin-left:auto;font-size:12px;font-weight:600}
+.ms-num .pace.late{color:var(--danger)}
+.ms-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;margin:12px 0 0;font-size:12.5px;color:var(--muted)}
+.ms-grid select,.ms-grid input,.ci-add input{height:30px;min-width:0;width:100%;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
+.ms-grid select:focus,.ms-grid input:focus,.ci-add input:focus{outline:none;border-color:var(--cyan)}
+.ms-pair{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px}
+.ms-hint{grid-column:1/-1;margin:2px 0 0;font-size:11.5px;line-height:1.45;color:var(--muted)}
+.ci-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.ci-add input[data-ci="date"]{font-size:12px;color:var(--muted)}
+.ci-add button{justify-self:end;height:30px;padding:0 14px;border:0;border-radius:8px;background:var(--lv3);color:#fff;font-weight:700;font-size:12.5px}
+[data-theme="dark"] .ci-add button{color:#16152E}
+.ci-list{margin:6px -8px 0}
+.ci{display:grid;grid-template-columns:42px 62px minmax(0,1fr) 26px;gap:8px;align-items:center;min-height:30px;padding:0 8px;border-radius:8px;font-size:12.5px}
+.ci:hover,.ci:focus-within{background:var(--surface-2)}
+.ci .d{color:var(--muted);font-variant-numeric:tabular-nums}
+.ci .v{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.ci .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci .x{width:24px;height:24px;border:0;border-radius:6px;background:none;color:var(--muted);opacity:0;padding:0;font-size:12px}
+.ci:hover .x,.ci:focus-within .x{opacity:1}
+.ci .x:hover{color:var(--danger);background:var(--surface)}
+.ci.auto{grid-template-columns:minmax(0,1fr) auto 26px}
+.ci.auto .v,.ci.auto .n{color:var(--lv3)}
+@media (hover:none){.ci .x{opacity:1}}
 
 @media (max-width:1120px){.st-hd-stats{display:none}}
 /* Màn cảm ứng không rê chuột được: nút đổi tên / xoá luôn hiện thay thanh tiến độ */
@@ -1672,6 +1698,15 @@ function migrateActivities(){
   state.strategy = state.strategy.filter(n => n && typeof n === 'object' && n.id);
   const nodeIds = new Set(state.strategy.map(n => n.id));
   state.strategy.forEach(n => { if(n.parentId && !nodeIds.has(n.parentId)) n.parentId = null; });
+  // Đo bằng số: chỉ kiểm tra cho đúng dạng, không thêm gì vào mục chưa dùng.
+  state.strategy.forEach(n => {
+    if(n.metric !== undefined && (!n.metric || typeof n.metric !== 'object' || Array.isArray(n.metric))) delete n.metric;
+    if(n.checkins !== undefined){
+      n.checkins = (Array.isArray(n.checkins) ? n.checkins : [])
+        .filter(c => c && typeof c === 'object' && c.id && isDateStr(c.date) && c.value !== null && c.value !== '' && Number.isFinite(Number(c.value)));
+      n.checkins.forEach(c => { c.value = Number(c.value); });
+    }
+  });
   if(!Array.isArray(state.reviews)) state.reviews = [];
   if(!state.prefs || typeof state.prefs !== 'object' || Array.isArray(state.prefs)) state.prefs = {};
   Object.keys(PREF_RANGE).forEach(k => { state.prefs[k] = prefNum(k); });
@@ -2626,7 +2661,8 @@ document.getElementById('timerDone').addEventListener('click', () => {
 //   Tầng suy ra từ độ sâu: 0 Chiến lược & tầm nhìn · 1 Goal · 2 Milestone · 3 Key Result.
 //   Mã ngắn thống nhất tiếng Anh: G1 · M1 · KR1. Công việc gắn vào KR qua activity.krId.
 //   Tiến độ luôn tính lúc hiển thị, không lưu: KR = việc xong / mọi việc gắn (kể cả việc trong
-//   hàng chờ); tầng trên = trung bình các mục con.
+//   hàng chờ); tầng trên = trung bình các mục con. Mục nào đặt "cách đo" bằng số (node.metric, xem
+//   "Đo bằng số" bên dưới) thì tiến độ = số hiện có / mục tiêu, không lấy theo việc hay trung bình nữa.
 //   Tab có 2 lớp (ui.st.view):
 //     home – mỗi chiến lược là một box đóng: tiến độ chung + bảng các goal
 //     map  – sơ đồ cây phân nhánh kiểu Root. Bấm một thẻ -> box bên phải: xem tiến độ và sửa
@@ -2709,16 +2745,94 @@ const linkedTasks = id => (taskIndex ? taskIndex.get(id) : state.activities.filt
 function progressOf(node, guard=0){
   if(progMemo && progMemo.has(node.id)) return progMemo.get(node.id);
   const kids = guard > 10 ? [] : childrenOf(node.id);
-  const parts = kids.map(k => progressOf(k, guard+1).pct);
   const tasks = linkedTasks(node.id);
   const done = tasks.filter(isCompleted).length;
-  if(tasks.length) parts.push(done / tasks.length * 100);
-  const pct = parts.length ? parts.reduce((s,x) => s + x, 0) / parts.length : 0;
-  const res = {pct, tasks:tasks.length, done, kids:kids.length};
+  const m = metricOf(node);
+  let pct, num = null;
+  if(m){
+    // Mục đo bằng số: tiến độ = số hiện có / mục tiêu. Công việc vẫn đếm để hiện, nhưng không tự đẩy %.
+    num = metricNum(node, m, kids, tasks, guard);
+    pct = num.target > 0 ? Math.max(0, Math.min(100, num.cur / num.target * 100)) : 0;
+  }else{
+    const parts = kids.map(k => progressOf(k, guard+1).pct);
+    if(tasks.length) parts.push(done / tasks.length * 100);
+    pct = parts.length ? parts.reduce((s,x) => s + x, 0) / parts.length : 0;
+  }
+  const res = {pct, tasks:tasks.length, done, kids:kids.length, num};
   if(progMemo) progMemo.set(node.id, res);
   return res;
 }
 const pctText = pct => `${pct >= 100 ? 100 : Math.floor(pct)}%`;
+
+// ----- Đo bằng số -----
+//   node.metric = {type, unit, target, period?, perTask?}   (không có / type 'tasks' = tính theo việc & mục con như cũ)
+//     'sum'      cộng dồn các lần ghi (VD +1 meeting, +0,8 tỷ). period 'week' | 'month': chỉ tính tuần (từ thứ Hai) / tháng này.
+//                perTask: mỗi việc gắn vào mục này xong thì tự cộng bấy nhiêu, ngày tính theo lúc xong.
+//                Phần cộng từ việc tính lúc hiển thị, không ghi vào nhật ký -> bỏ tick, Hoàn tác, đồng bộ đều tự đúng.
+//     'level'    số đọc mới nhất, không cộng dồn (VD đang có 45 DN trên pipeline).
+//     'children' cộng số của các mục con cùng đơn vị (VD 60 + 40 + 30 + 20 = 150 DN).
+//   node.checkins = [{id, date, value, note, at}] — nhật ký ghi số, đi theo mục (xoá mục là xoá luôn).
+const METRIC_TYPES = {
+  tasks:    {label:'Theo công việc & mục con'},
+  sum:      {label:'Cộng dồn số ghi nhận', hint:'Mỗi lần ghi là số cộng thêm (VD +1 meeting, +0,8 tỷ). Ghi số âm để sửa lại.'},
+  level:    {label:'Số đọc mới nhất (duy trì)', hint:'Mỗi lần ghi là con số đang có (VD đang có 45 DN). Lấy lần ghi mới nhất, không cộng dồn.'},
+  children: {label:'Cộng số các mục con', hint:'Cộng số của các mục con cùng đơn vị. Để trống mục tiêu thì tự cộng mục tiêu của các mục con.'}
+};
+const PERIOD_LABEL = {week:'tuần này', month:'tháng này'};
+const metricOf = n => { const m = n && n.metric; return m && m.type !== 'tasks' && METRIC_TYPES[m.type] ? m : null; };
+const normUnit = u => String(u || '').trim().toLowerCase();
+// Số gõ kiểu Việt: "1,5" = 1.5 · "1.500.000" = 1500000 · "+3" · "-2". Sai -> null.
+function parseNum(raw){
+  let s = String(raw ?? '').trim().replace(/\s+/g, '');
+  if(!s) return null;
+  if(/^[+-]?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '');
+  s = s.replace(',', '.');
+  if(!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  const v = Number(s);
+  return Number.isFinite(v) ? v : null;
+}
+const fmtNum = v => Number(v || 0).toLocaleString('vi-VN', {maximumFractionDigits:2});
+const numInputVal = v => v === null || v === undefined || v === '' ? '' : String(v).replace('.', ',');
+function inPeriod(date, period, today=todayStr()){
+  if(!isDateStr(date)) return false;
+  if(period === 'month') return date.slice(0, 7) === today.slice(0, 7);
+  const start = addDays(today, -((parseDate(today).getDay() + 6) % 7));
+  return date >= start && date <= addDays(start, 6);
+}
+// Theo nhịp đều: tới hết hôm nay nên có khoảng bao nhiêu trong tuần / tháng.
+function paceNeed(period, target, today=todayStr()){
+  const d = parseDate(today);
+  if(period === 'week') return target * (((d.getDay() + 6) % 7) + 1) / 7;
+  return target * d.getDate() / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+}
+const checkinsOf = n => (Array.isArray(n.checkins) ? n.checkins : []).filter(c => isDateStr(c.date) && Number.isFinite(c.value));
+function metricNum(node, m, kids, tasks, guard){
+  const unit = String(m.unit || '').trim();
+  const own = Number(m.target) > 0 ? Number(m.target) : 0;
+  if(m.type === 'children'){
+    let u = unit, cur = 0, sum = 0, from = 0;
+    kids.forEach(k => {
+      const q = progressOf(k, guard + 1).num;
+      if(!q) return;
+      if(!u) u = q.unit;
+      if(normUnit(q.unit) !== normUnit(u)) return;
+      cur += q.cur; sum += q.target; from++;
+    });
+    return {type:'children', cur, target:own || sum, kidsTarget:sum, unit:u, from};
+  }
+  const logs = checkinsOf(node);
+  if(m.type === 'level'){
+    const last = [...logs].sort((a,b) => a.date.localeCompare(b.date)).pop();
+    return {type:'level', cur:last ? last.value : 0, target:own, unit, at:last ? last.date : null};
+  }
+  const period = PERIOD_LABEL[m.period] ? m.period : null;
+  const inP = d => !period || inPeriod(d, period);
+  const cur = logs.filter(c => inP(c.date)).reduce((s,c) => s + c.value, 0);
+  const per = Number(m.perTask) || 0;
+  const doneTasks = per ? tasks.filter(t => isCompleted(t) && inP(localDateFromTime(t.completedAt) || t.date)) : [];
+  return {type:'sum', cur:cur + doneTasks.length * per, target:own, unit, period, fromTasks:doneTasks.length * per, doneTasks:doneTasks.length};
+}
+const numText = q => `${fmtNum(q.cur)}/${q.target ? fmtNum(q.target) : '?'}${q.unit ? ' ' + q.unit : ''}`;
 // Ngày gần nhất tính từ mục đó trở lên (chỉ dùng để xếp thứ tự ưu tiên trong Hàng chờ).
 function dueInfo(node){
   let n = node, guard = 0;
@@ -2727,6 +2841,7 @@ function dueInfo(node){
 }
 function progressTip(node, prog, lvl){
   const lines = [`Tiến độ ${pctText(prog.pct)}`];
+  if(prog.num) lines.push(numText(prog.num) + (prog.num.period ? ` (${PERIOD_LABEL[prog.num.period]})` : ''));
   if(lvl >= MAX_LEVEL || prog.tasks) lines.push(`${prog.done}/${prog.tasks} công việc đã xong`);
   if(node.deadline) lines.push(fmtDue(node.deadline));
   return lines.join('\n');
@@ -2782,11 +2897,118 @@ function krTasksHtml(node){
     </div>`;
   }).join('')}</div>`;
 }
+// Đo bằng số: dòng "12 / 60 DN", cách đo (chỉ box sơ đồ), ô ghi số và nhật ký (box sơ đồ + cửa sổ xem nhanh KR).
+function numLineHtml(q){
+  const tail = q.period ? ` · ${PERIOD_LABEL[q.period]}` : q.type === 'level' ? (q.at ? ` · ghi ngày ${fmtShort(q.at)}` : ' · chưa ghi lần nào')
+    : q.type === 'children' ? ` · cộng ${q.from} mục con` : '';
+  let pace = '';
+  if(q.period && q.target > 0){
+    const need = paceNeed(q.period, q.target);
+    const shown = Number.isInteger(q.target) ? Math.ceil(need - 1e-9) : Math.round(need * 10) / 10;
+    pace = `<span class="pace ${q.cur + 1e-9 < need ? 'late' : ''}" title="Chia đều mục tiêu theo ngày: tới hết hôm nay nên có khoảng ${esc(fmtNum(need))}">Nên có ~${esc(fmtNum(shown))} tới hôm nay</span>`;
+  }
+  return `<div class="ms-num"><b>${esc(fmtNum(q.cur))}</b><span>/ ${q.target ? esc(fmtNum(q.target)) : '? (chưa đặt mục tiêu)'}${q.unit ? ' ' + esc(q.unit) : ''}${esc(tail)}</span>${pace}</div>`;
+}
+function metricSetupHtml(n, lvl, p){
+  const m = metricOf(n), type = m ? m.type : 'tasks';
+  const opts = Object.entries(METRIC_TYPES).filter(([k]) => k !== 'children' || lvl < MAX_LEVEL || type === 'children')
+    .map(([k, t]) => `<option value="${k}" ${k === type ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
+  let h = `<div class="ms-grid"><span>Cách đo</span><select data-ms="type" aria-label="Cách đo tiến độ">${opts}</select>`;
+  if(m){
+    const auto = type === 'children' && p.num ? `Tự cộng = ${fmtNum(p.num.kidsTarget)}` : 'VD: 60';
+    h += `<span>Mục tiêu</span><div class="ms-pair">
+        <input data-ms="target" inputmode="decimal" autocomplete="off" placeholder="${esc(auto)}" value="${esc(numInputVal(m.target))}" aria-label="Mục tiêu">
+        <input data-ms="unit" autocomplete="off" placeholder="Đơn vị: DN, meeting, tỷ…" value="${esc(m.unit || '')}" aria-label="Đơn vị">
+      </div>`;
+    if(type === 'sum'){
+      const per = m.period || '';
+      h += `<span>Tính trong</span><select data-ms="period" aria-label="Khoảng thời gian tính">
+          <option value="" ${!per ? 'selected' : ''}>Cả chặng (cộng mãi)</option>
+          <option value="week" ${per === 'week' ? 'selected' : ''}>Mỗi tuần, từ thứ Hai</option>
+          <option value="month" ${per === 'month' ? 'selected' : ''}>Mỗi tháng</option>
+        </select>
+        <span>Mỗi việc xong</span><input data-ms="perTask" inputmode="decimal" autocomplete="off" placeholder="0 = không tự cộng" value="${esc(numInputVal(m.perTask))}" aria-label="Mỗi việc gắn vào đây xong thì tự cộng thêm">`;
+    }
+    h += `<div class="ms-hint">${esc(METRIC_TYPES[type].hint)}</div>`;
+  }
+  return h + '</div>';
+}
+function checkinHtml(n, where){
+  const m = metricOf(n);
+  if(!m || m.type === 'children') return '';
+  const q = progressOf(n).num || {};
+  const logs = checkinsOf(n).map((c, i) => ({c, i})).sort((a,b) => b.c.date.localeCompare(a.c.date) || b.i - a.i).map(x => x.c);
+  const max = where === 'peek' ? 4 : 40, shown = logs.slice(0, max);
+  const sign = v => m.type === 'sum' && v > 0 ? '+' : '';
+  let h = `<div class="smp-sec">Ghi nhận số${logs.length ? ` <span>${logs.length} lần ghi</span>` : ''}</div>
+    <div class="ci-box" data-ci-for="${esc(n.id)}">
+      <div class="ci-add">
+        <input data-ci="value" inputmode="decimal" autocomplete="off" placeholder="${m.type === 'level' ? 'Số đang có' : '+ bao nhiêu'}" aria-label="Số ghi nhận">
+        <input data-ci="note" autocomplete="off" placeholder="Ghi chú (tuỳ chọn): khách, deal…" aria-label="Ghi chú cho lần ghi">
+        <input type="date" data-ci="date" value="${todayStr()}" aria-label="Ngày ghi nhận">
+        <button type="button" data-ci-add>Ghi số</button>
+      </div>
+      <div class="ci-list">`;
+  if(q.fromTasks) h += `<div class="ci auto" title="Tính tự động từ công việc đã xong, không cần ghi tay"><span class="n">Tự cộng từ ${q.doneTasks} việc đã xong${q.period ? ' ' + PERIOD_LABEL[q.period] : ''}</span><span class="v">+${esc(fmtNum(q.fromTasks))}</span><span></span></div>`;
+  h += shown.map(c => {
+    const out = q.period && !inPeriod(c.date, q.period);
+    return `<div class="ci" data-ci-id="${esc(c.id)}" ${out ? `title="Ngoài ${PERIOD_LABEL[q.period]}, không tính vào số hiện tại" style="opacity:.55"` : ''}>
+      <span class="d">${esc(fmtShort(c.date))}</span><span class="v">${sign(c.value)}${esc(fmtNum(c.value))}</span>
+      <span class="n" title="${esc(c.note || '')}">${esc(c.note || '')}</span>
+      <button type="button" class="x" data-ci-del title="Xoá lần ghi này" aria-label="Xoá lần ghi ngày ${esc(fmtShort(c.date))}">✕</button>
+    </div>`;
+  }).join('');
+  h += '</div>';
+  if(logs.length > shown.length) h += `<div class="ms-hint">… và ${logs.length - shown.length} lần ghi cũ hơn${where === 'peek' ? ' (xem đủ ở sơ đồ chiến lược)' : ''}</div>`;
+  return h + '</div>';
+}
+// Ghi một con số vào nhật ký của mục (từ box sơ đồ hoặc cửa sổ xem nhanh KR).
+function addCheckin(box){
+  const n = nodeById(box?.dataset.ciFor), m = metricOf(n);
+  if(!n || !m) return;
+  const vIn = box.querySelector('[data-ci="value"]'), nIn = box.querySelector('[data-ci="note"]'), dIn = box.querySelector('[data-ci="date"]');
+  const v = parseNum(vIn.value);
+  if(v === null){ toast('Nhập một con số, VD 1 hoặc 0,5.'); vIn.focus(); return; }
+  const where = box.closest('#krPeekBody') ? '#krPeekBody' : '#stPanel';
+  flushTitleSave();
+  document.activeElement?.blur?.();
+  const before = progressSnapshot();
+  if(!Array.isArray(n.checkins)) n.checkins = [];
+  n.checkins.push({id:uid(), date:isDateStr(dIn?.value) ? dIn.value : todayStr(), value:v, note:String(nIn?.value || '').trim().slice(0, 200), at:new Date().toISOString()});
+  save();
+  renderAll(true);
+  document.querySelector(`${where} [data-ci-for="${CSS.escape(n.id)}"] [data-ci="value"]`)?.focus({preventScroll:true});
+  const unit = String(m.unit || '').trim();
+  toast(`Đã ghi ${m.type === 'sum' && v > 0 ? '+' : ''}${fmtNum(v)}${unit ? ' ' + unit : ''} vào ${nodeCodeShort(n)}.`, {action:'Hoàn tác', onAction:undoLastChange});
+  const after = progressSnapshot();
+  const reached = [...after.keys()].filter(id => (after.get(id) ?? 0) >= 100 && (before.get(id) ?? 0) < 100);
+  if(reached.includes(n.id)) showWin(reached, before, after);
+}
+function deleteCheckin(box, id){
+  const n = nodeById(box?.dataset.ciFor);
+  if(!n || !Array.isArray(n.checkins)) return;
+  const i = n.checkins.findIndex(c => c.id === id);
+  if(i < 0) return;
+  flushTitleSave();
+  n.checkins.splice(i, 1);
+  save();
+  renderAll(true);
+  toast('Đã xoá lần ghi số.', {action:'Hoàn tác', onAction:undoLastChange});
+}
+// Ô ghi số: Enter = ghi, Esc = xoá chữ đang gõ.
+function checkinKey(e){
+  const el = e.target;
+  if(!el.matches?.('[data-ci]') || e.isComposing || e.keyCode === 229) return false;
+  if(e.key === 'Enter' && !el.matches('[data-ci="date"]')){ e.preventDefault(); addCheckin(el.closest('.ci-box')); return true; }
+  if(e.key === 'Escape' && !el.matches('[data-ci="date"]') && el.value){ e.preventDefault(); e.stopPropagation(); el.value = ''; return true; }
+  return false;
+}
 
 // ----- Trang chủ: mỗi chiến lược là một box đóng -----
 function goalRowHtml(g){
   const p = progressOf(g), ms = childrenOf(g.id);
   const meta = [`${ms.length ? ms.filter(m => progressOf(m).pct >= 100).length + '/' : ''}${ms.length} milestone`];
+  if(p.num) meta.unshift(esc(numText(p.num)));
   if(g.deadline) meta.push(esc(fmtDue(g.deadline)));
   return `<button type="button" class="stg ${p.pct >= 100 ? 'is-done' : ''}" data-st-goal="${esc(g.id)}" title="${esc(nodeTip(g, p, 1))}">
     <span class="stg-code">${esc(nodeCodeShort(g, 1))}</span>
@@ -2805,7 +3027,7 @@ function stCardHtml(root){
       ${root.desc ? `<p class="stc-desc">${esc(root.desc)}</p>` : ''}
       <div class="stc-prog">
         <span class="stc-pct">${pctText(prog.pct)}</span>
-        <div class="stc-progcol">${barHtml(prog.pct)}${root.deadline ? `<span class="stc-due">${esc(fmtDue(root.deadline))}</span>` : ''}</div>
+        <div class="stc-progcol">${barHtml(prog.pct)}${prog.num ? `<span class="stc-due">${esc(numText(prog.num))}</span>` : ''}${root.deadline ? `<span class="stc-due">${esc(fmtDue(root.deadline))}</span>` : ''}</div>
       </div>
       <div class="stc-stats">${statChips(treeStats(root))}</div>
       <div class="stc-acts">
@@ -2843,7 +3065,7 @@ function renderStHead(view, root){
 // ----- Vẽ -----
 let strategyRenderPending = false;
 // Đang gõ trong box bên phải thì không vẽ lại box (mất con trỏ, mất chữ đang gõ dở bằng bộ gõ tiếng Việt).
-const isEditingStrategy = () => !!document.activeElement?.matches?.('#stPanel textarea, #stPanel input[type="date"]');
+const isEditingStrategy = () => !!document.activeElement?.matches?.('#stPanel textarea, #stPanel input:not([type="checkbox"]), #stPanel select');
 function autosize(ta){
   if(!ta || !ta.offsetParent) return;
   ta.style.height = 'auto';
@@ -2935,7 +3157,8 @@ function wrapLines(ctx, text, maxW, maxLines){
 // Số mục con đã xong · ngày (chỉ ghi ngày). Nằm cùng hàng với mã ở phía trên thẻ nên thẻ nào cũng gọn như nhau.
 function nodeNote(n, lvl, p){
   const parts = [];
-  if(lvl >= MAX_LEVEL){ if(p.tasks) parts.push(`${p.done}/${p.tasks} việc`); }
+  if(p.num) parts.push(numText(p.num) + (p.num.period ? `/${p.num.period === 'week' ? 'tuần' : 'tháng'}` : ''));
+  else if(lvl >= MAX_LEVEL){ if(p.tasks) parts.push(`${p.done}/${p.tasks} việc`); }
   else if(lvl){
     const kids = childrenOf(n.id);
     if(kids.length) parts.push(`${kids.filter(k => progressOf(k).pct >= 100).length}/${kids.length} ${lvl === 1 ? 'milestone' : 'KR'}`);
@@ -3200,7 +3423,8 @@ function renderMapPanel(){
     <div class="smp-scroll">
       <textarea class="smp-in smp-title" data-title data-id="${esc(n.id)}" rows="1" placeholder="Tên ${esc(name)}" aria-label="Tên ${esc(lvl ? nodeCode(n, lvl) : name)}">${esc(n.title)}</textarea>
       ${!lvl || n.desc ? `<textarea class="smp-in smp-desc" data-desc data-id="${esc(n.id)}" rows="1" placeholder="Mô tả" aria-label="Mô tả">${esc(n.desc || '')}</textarea>` : ''}
-      <div class="smp-prog">${barHtml(prog.pct)}<b>${pctText(prog.pct)}</b></div>`;
+      <div class="smp-prog">${barHtml(prog.pct)}<b>${pctText(prog.pct)}</b></div>
+      ${prog.num ? numLineHtml(prog.num) : ''}${metricSetupHtml(n, lvl, prog)}${checkinHtml(n, 'panel')}`;
   if(lvl < MAX_LEVEL){
     const done = kids.filter(k => progressOf(k).pct >= 100).length;
     h += `<div class="smp-sec">${esc(LEVELS[lvl + 1].name)}${kids.length ? ` <span>${done}/${kids.length}</span>` : ''}</div>
@@ -3402,6 +3626,9 @@ stPanel.addEventListener('click', e => {
   const menu = t.closest('[data-smp-menu]');
   if(menu){ const n = boxNode(); if(n) openNodeMenu(n, menu); return; }
   if(t.matches('[data-due]')){ try{ t.showPicker?.(); }catch(_){} return; }
+  if(t.closest('[data-ci-add]')){ addCheckin(t.closest('.ci-box')); return; }
+  const ci = t.closest('[data-ci-del]') && t.closest('[data-ci-id]');
+  if(ci){ deleteCheckin(t.closest('.ci-box'), ci.dataset.ciId); return; }
   const k = nodeById(t.closest('.smp-row')?.dataset.node);
   if(k){
     if(t.closest('[data-smp-ren]')) startRename(k);
@@ -3415,8 +3642,31 @@ stPanel.addEventListener('click', e => {
 stPanel.addEventListener('change', e => {
   const t = e.target;
   if(t.matches('[data-due]')){ const n = boxNode(); if(n) setNodeDate(n, t.value); return; }
+  if(t.matches('[data-ms]')){ const n = boxNode(); if(n) setMetricField(n, t); return; }
   if(t.matches('[data-kt-done]')){ const act = findAct(t.closest('[data-task]')?.dataset.task); if(act) setTaskDone(act, t.checked); }
 });
+// Cách đo của mục đang mở. Đổi kiểu / kỳ: vẽ lại box ngay (ô hiện ra theo kiểu).
+// Đổi mục tiêu / đơn vị: sơ đồ đổi ngay, box chờ rời ô mới vẽ lại để không cướp con trỏ khi bấm sang ô bên cạnh.
+function setMetricField(n, el){
+  flushTitleSave();
+  const key = el.dataset.ms;
+  if(key === 'type'){
+    if(el.value === 'tasks'){ if(n.metric) n.metric.type = 'tasks'; }      // giữ mục tiêu, đơn vị để đổi lại không phải gõ lại
+    else if(METRIC_TYPES[el.value]) n.metric = Object.assign({unit:'', target:null}, n.metric || {}, {type:el.value});
+  }else{
+    if(!metricOf(n)) return;
+    if(key === 'target' || key === 'perTask'){
+      const raw = el.value.trim(), v = raw ? parseNum(raw) : null;
+      if(raw && (v === null || v < 0)){ toast('Nhập một số từ 0 trở lên, VD 60 hoặc 1,5.'); el.value = numInputVal(n.metric[key]); return; }
+      n.metric[key] = v;
+    }else if(key === 'unit') n.metric.unit = el.value.trim().slice(0, 24);
+    else if(key === 'period') n.metric.period = PERIOD_LABEL[el.value] ? el.value : null;
+  }
+  save();
+  if(el.matches('select')) keepStill(MAPV.sel, () => renderStrategy(true));
+  else{ strategyRenderPending = true; redrawMap(); }
+  renderPlan();
+}
 stPanel.addEventListener('input', e => {
   const ta = e.target;
   if(!ta.matches('textarea')) return;
@@ -3438,6 +3688,8 @@ stPanel.addEventListener('input', e => {
 });
 stPanel.addEventListener('keydown', e => {
   const ta = e.target;
+  if(checkinKey(e)) return;
+  if(ta.matches?.('input[data-ms]') && e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); ta.blur(); return; }
   if(!ta.matches?.('textarea') || e.isComposing || e.keyCode === 229) return;
   if(e.key === 'Escape'){
     if(ta.matches('[data-add]')) ta.value = '';
@@ -3462,7 +3714,7 @@ stPanel.addEventListener('focusout', e => {
     flushTitleSave();
     if(panelRen && panelRen === ta.dataset.id){ panelRen = null; strategyRenderPending = true; }
   }else if(ta.matches('[data-desc]')){ if(titleSaveTimer) applyText(ta); flushTitleSave(); }
-  else if(!ta.matches('[data-due]')) return;
+  else if(!ta.matches('[data-due], [data-ms], [data-ci]')) return;
   settleStrategy();
 });
 // Chờ thả chuột xong mới vẽ lại box: vẽ ngay lúc nhấn xuống sẽ làm mất cú bấm vào nút vừa nhấn.
@@ -4226,9 +4478,14 @@ function openKrPeek(id){
   renderKrPeek();
   $('krPeek').classList.add('open');
 }
-function closeKrPeek(){ peekId = null; $('krPeek').classList.remove('open'); }
+function closeKrPeek(){ peekId = null; peekPending = false; $('krPeek').classList.remove('open'); }
+// Đang gõ số trong cửa sổ: dữ liệu đồng bộ về không vẽ lại cửa sổ (mất chữ đang gõ), rời ô mới vẽ.
+let peekPending = false;
+const isEditingPeek = () => !!document.activeElement?.matches?.('#krPeekBody input:not([type="checkbox"])');
 function renderKrPeek(){
   if(!peekId) return;
+  if(isEditingPeek()){ peekPending = true; return; }
+  peekPending = false;
   const n = nodeById(peekId);
   if(!n){ closeKrPeek(); return; }
   const box = $('krPeekBody'), top = box.querySelector('.peek-tasks')?.scrollTop || 0;
@@ -4238,14 +4495,23 @@ function renderKrPeek(){
   box.innerHTML = `<div class="peek-head">${lvlChip(n, lvl)}${n.deadline ? `<span class="peek-date">${ICON_CAL}${esc(fmtDue(n.deadline))}</span>` : ''}<button type="button" class="icon-btn" data-peek-close title="Đóng (Esc)" aria-label="Đóng">✕</button></div>
     <h2 class="peek-title" id="krPeekTitle">${esc(nodeName(n))}</h2>
     <div class="smp-prog">${barHtml(p.pct)}<b>${pctText(p.pct)}</b></div>
+    ${p.num ? numLineHtml(p.num) : ''}
     ${up.length ? `<div class="peek-up">${up.map(u => { const l = levelOf(u), q = progressOf(u); return `<div class="peek-row" title="${esc(nodeTip(u, q, l))}">${lvlChip(u, l, true)}<span class="nm">${esc(nodeName(u))}</span>${barHtml(q.pct)}<span class="pc">${pctText(q.pct)}</span></div>`; }).join('')}</div>` : ''}
+    ${checkinHtml(n, 'peek')}
     <div class="smp-sec">Công việc <span>${p.done}/${p.tasks}</span></div>
     <div class="peek-tasks">${krTasksHtml(n)}</div>`;
   endProgressPass();
   box.querySelector('.peek-tasks').scrollTop = top;
 }
+$('krPeek').addEventListener('keydown', checkinKey);
+$('krPeek').addEventListener('focusout', () => {
+  if(peekPending) setTimeout(() => { if(peekPending && !isEditingPeek()) renderKrPeek(); }, 0);
+});
 $('krPeek').addEventListener('click', e => {
   if(e.target === $('krPeek') || e.target.closest('[data-peek-close]')){ closeKrPeek(); return; }
+  if(e.target.closest('[data-ci-add]')){ addCheckin(e.target.closest('.ci-box')); return; }
+  const ci = e.target.closest('[data-ci-del]') && e.target.closest('[data-ci-id]');
+  if(ci){ deleteCheckin(e.target.closest('.ci-box'), ci.dataset.ciId); return; }
   const kt = e.target.closest('[data-kt-open]')?.closest('[data-task]');
   if(kt) openTaskEditor({id:kt.dataset.task});
 });
@@ -4627,6 +4893,8 @@ function showWin(ids, before, after){
   $('winChain').textContent = rest.length ? `↳ Bắt đầu từ ${rest.map(n => `${nodeCodeShort(n)} · ${nodeName(n)}`).join(' → ')}` : '';
   let p = top.parentId ? nodeById(top.parentId) : null;
   while(p && (after.get(p.id) ?? 0) >= 100) p = p.parentId ? nodeById(p.parentId) : null;
+  // Mục trên đo bằng số riêng (VD Goal = doanh số chốt): xong mục con không đẩy nó lên -> không khoe "5% → 5%".
+  if(p && metricOf(p) && pctText(before.get(p.id) ?? 0) === pctText(after.get(p.id) ?? 0)) p = null;
   const next = $('winNext');
   next.hidden = !p;
   if(p){
