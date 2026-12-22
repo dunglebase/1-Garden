@@ -349,7 +349,7 @@ input.invalid{border-color:var(--st-late)!important;box-shadow:0 0 0 3px color-m
 .qbox-head{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
 .qbox-title{flex:1;min-width:200px;margin:0;font-size:16px;font-weight:800}
 /* Cả dòng tiêu đề là nút thu gọn / mở */
-.qbox-title button{display:flex;align-items:center;gap:8px;width:100%;padding:5px 6px;margin:0 0 0 -6px;border:0;border-radius:9px;background:none;font:inherit;text-align:left}
+.qbox-title button{display:flex;align-items:center;gap:8px;width:calc(100% + 12px);padding:5px 6px;margin:0 -6px;border:0;border-radius:9px;background:none;font:inherit;text-align:left}
 .qbox-title button:hover{background:var(--surface-2)}
 .qbox-chev{flex:0 0 auto;color:var(--muted);transition:transform .18s ease}
 [aria-expanded="true"] > .qbox-chev{transform:rotate(90deg)}
@@ -739,10 +739,15 @@ body.is-dragging .col,body.is-dragging .qbox{outline:1.5px dashed color-mix(in s
   background:linear-gradient(90deg,var(--part) var(--tp,0%),var(--part-line) var(--tp,0%));
 }
 
-/* Máy tính: "＋ N Key Result khác" lên dòng tiêu đề của khay */
+/* Máy tính: "Thu gọn hết / Mở hết" cùng hàng với tiêu đề khay nhưng có ô riêng, nên nền sáng của tiêu đề
+   dừng trước nút chứ không chạy xuống dưới chữ. Mép phải của chữ thẳng hàng với các nút ＋ bên dưới. */
 @media (min-width:761px){
-  .qbox{position:relative}
-  .qbox .qbox-foot{position:absolute;top:12px;right:14px;height:32px;margin:0;align-items:center}
+  .qbox{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  #queueBody:not([hidden]){display:contents}
+  #queueLanes.qlanes{grid-column:1 / -1;min-width:0;margin-top:8px}
+  .qbox .qbox-foot{grid-column:2;grid-row:1;margin:0 -6px 0 18px}
+  .qbox #queueMore{padding:6px;border-radius:9px}
+  .qbox #queueMore:hover{background:color-mix(in srgb,var(--tray-card) 70%,transparent);text-decoration:none}
 }
 /* Màn hẹp hơn: 2 cột để tên việc vẫn đọc trọn */
 @media (min-width:761px) and (max-width:1179px){
