@@ -680,6 +680,53 @@ body.is-dragging .col,body.is-dragging .qbox{outline:1.5px dashed color-mix(in s
   .qbox .qchip:hover .task-when{visibility:hidden}
 }
 
+/* Hàng chờ gom theo Milestone: tiêu đề Milestone (bấm để thu gọn) → mỗi Key Result đúng một dòng:
+   tên + tiến độ bên trái, việc chờ xếp lưới bên phải (tự xuống dòng, không cuộn ngang), ＋ ở cuối dòng.
+   Lưới việc dùng chung độ rộng cột (tối đa 3 cột cho tên việc đủ dài) nên việc giống nhau ở các KR anh em thẳng cột. */
+#queueLanes.qlanes{gap:12px}
+.qgrp-head{display:flex;align-items:center;gap:8px;min-width:0}
+.qgrp-fold{display:flex;align-items:center;gap:7px;flex:1;min-width:0;padding:3px 6px;margin-left:-6px;border:0;border-radius:7px;background:none;font:inherit;color:var(--ink);text-align:left}
+.qgrp-fold .qbox-chev{width:13px;height:13px}
+.qgrp-up{flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--muted)}
+.qgrp-fold .lvl,.qrow-name .lvl{font-size:10.5px;padding:0 6px;border-radius:6px;line-height:1.7}
+.qgrp-name{flex:0 1 auto;min-width:0;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qgrp-meta{flex:0 0 auto;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.qgrp-body{margin-top:3px;border-top:1px solid var(--tray-line,var(--line))}
+.qgrp.is-folded .qgrp-body{display:none}
+.qgrp.is-none .qbox-chev{visibility:hidden}
+.qgrp.is-other .qgrp-name{color:var(--muted)}
+.qgrp.is-other .qgrp-body{padding-top:5px}
+.qrow{display:grid;grid-template-columns:minmax(150px,min(270px,28%)) minmax(0,1fr) 22px;gap:2px 14px;align-items:start;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--tray-line,var(--line)) 60%,transparent)}
+.qrow:last-child{border-bottom:0}
+.qrow-kr{position:relative;display:flex;align-items:center;gap:8px;min-width:0;height:30px;padding:0 6px 2px;margin-left:-6px;border:0;border-radius:7px;background:none;font:inherit;color:var(--ink);text-align:left}
+.qrow-name{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0}
+.qrow-name .nm{min-width:0;font-size:12.5px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrow-prog{flex:0 0 auto;font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+/* Tiến độ KR = vạch mảnh dưới tên, như tiêu đề nhóm trước đây */
+.qrow-prog i{position:absolute;left:6px;right:6px;bottom:1px;height:2px;border-radius:2px;background:var(--tray-line,var(--line));overflow:hidden}
+.qrow-prog i::after{content:'';position:absolute;top:0;bottom:0;left:0;width:var(--p,0%);background:var(--st-ok)}
+.qrow-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(190px,calc(33.333% - 7px)),1fr));gap:2px 10px;min-width:0}
+.qrow-list > *{min-width:0}
+.qrow-empty{display:flex;align-items:center;height:30px;font-size:12px;color:var(--muted)}
+.qbox .qrow-add{margin-top:4px}
+@media (hover:hover){
+  .qgrp-fold:hover,.qrow-kr:hover{background:var(--tray-card,var(--surface-2))}
+  .qrow-kr:hover .nm{color:var(--blue)}
+}
+/* Điện thoại: tên KR một dòng riêng (＋ bên phải), việc chờ xếp dọc bên dưới, dòng cao cho ngón tay */
+@media (max-width:760px){
+  #queueLanes.qlanes{gap:16px}
+  .qgrp-fold{padding:8px 6px}
+  .qgrp-name{font-size:14px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .qrow{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:6px 0 2px}
+  .qrow-kr{grid-column:1;grid-row:1;height:auto;min-height:36px;padding:4px 6px 6px}
+  .qbox .qrow-add{grid-column:2;grid-row:1;margin-top:3px}
+  .qrow-name .nm{font-size:14px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .qrow-prog{font-size:12px}
+  .qrow-list{grid-column:1 / -1;grid-template-columns:minmax(0,1fr);gap:0}
+  .qrow-empty{height:36px;padding-left:24px}
+}
+
 /* Dải tiêu đề mỗi buổi = thanh thời gian thực của buổi đó (--tp do JS cập nhật mỗi phút).
    Phần đã qua đậm hơn, phần còn lại nhạt: buổi "đầy dần lên" theo giờ thực. */
 .board > .col .col-head{position:relative;isolation:isolate;overflow:hidden;border-bottom:0;padding-bottom:12px}
@@ -710,7 +757,7 @@ body.is-dragging .col,body.is-dragging .qbox{outline:1.5px dashed color-mix(in s
   .qbox .qlane-name{font-size:14.5px;-webkit-line-clamp:2}
   .qbox .qlane-num strong{font-size:13px}
   .qbox .qlane-num small{font-size:12px}
-  .qbox .qlane-add{position:relative;width:30px;height:30px;border-radius:9px;font-size:15px}
+  .qbox .qlane-add{position:relative;top:auto;width:30px;height:30px;border-radius:9px;font-size:15px}
   .qbox .qlane-add::after{content:'';position:absolute;inset:-7px}
   .qbox .qlane-add:active{background:var(--blue);border-color:var(--blue);color:#fff}
   [data-theme="dark"] .qbox .qlane-add:active{color:#082016}
@@ -1403,10 +1450,11 @@ textarea.smp-desc{width:calc(100% + 18px);margin:0 -9px;color:var(--muted)}
 
         <div class="card set-card">
           <h2>Tab Kế hoạch</h2>
-          <div class="set-row">
-            <span class="lbl">Số Key Result hiện trong Hàng chờ</span>
-            <div class="stepper" data-pref="queueGroupCount"><button type="button" data-step="-1" aria-label="Bớt">−</button><output>4</output><button type="button" data-step="1" aria-label="Thêm">＋</button></div>
+          <div class="set-row" title="Bật: Hàng chờ có thêm dòng cho KR mà việc đã xếp lịch hết hoặc chưa có việc nào, để thêm việc ngay tại đó. Tắt: chỉ KR đang có việc chờ.">
+            <span class="lbl">Hàng chờ hiện cả KR chưa có việc chờ</span>
+            <label class="switch"><input type="checkbox" id="setQueueIdle" aria-label="Hàng chờ hiện cả KR chưa có việc chờ"><span></span></label>
           </div>
+          <p class="set-note">Hàng chờ hiện mọi Key Result đang có việc chờ, gom theo Milestone. Bấm tên Milestone để thu gọn nhóm đó, hoặc dùng “Thu gọn hết” ở đầu Hàng chờ.</p>
         </div>
 
         <div class="card set-card">
@@ -1457,7 +1505,7 @@ textarea.smp-desc{width:calc(100% + 18px);margin:0 -9px;color:var(--muted)}
       <textarea id="fDesc" class="f-desc" rows="2" placeholder="Mô tả" aria-label="Mô tả"></textarea>
       <div class="tf-meta">
         <label class="tf-row" id="fKrRow"><span class="tf-label">Key Result</span><select id="fKr" class="tf-value" aria-label="Gắn vào Key Result"></select></label>
-        <label class="tf-row" id="fKindRow" hidden><span class="tf-label">Loại việc</span><select id="fQtyKind" class="tf-value" aria-label="Loại việc"><option value="qual">Định tính · xong / chưa xong</option><option value="qty">Định lượng · nhập số</option></select></label>
+        <label class="tf-row" id="fKindRow" hidden><span class="tf-label">Loại việc</span><select id="fQtyKind" class="tf-value" aria-label="Loại việc"><option value="qual">Định tính</option><option value="qty">Định lượng</option></select></label>
         <div class="tf-row" id="fQtyRow" hidden title="Đã làm / mục tiêu của việc"><span class="tf-label">Kết quả</span><span class="tf-qty"><input id="fQtyDone" inputmode="decimal" autocomplete="off" placeholder="Đã làm" aria-label="Đã làm được" enterkeyhint="done"><span aria-hidden="true">/</span><input id="fQtyTarget" inputmode="decimal" autocomplete="off" placeholder="Mục tiêu" aria-label="Mục tiêu của việc" enterkeyhint="done"></span></div>
         <label class="tf-row" id="fDateRow"><span class="tf-label">Ngày</span><input type="date" id="fDate" class="tf-value" aria-label="Ngày"><span class="tf-none" aria-hidden="true">Chưa đặt</span></label>
         <div class="tf-row"><span class="tf-label">Giờ bắt đầu</span><input id="fStart" class="tf-value tf-combo" inputmode="numeric" placeholder="Chưa đặt" aria-label="Giờ bắt đầu" enterkeyhint="done"></div>
@@ -1683,7 +1731,8 @@ const taskDuration = a => Number(a?.durationMinutes) || 0;
 // ---------- State ----------
 let state = null;
 // Tuỳ chọn hiển thị tab Kế hoạch (lưu cùng dữ liệu nên máy nào cũng giống nhau).
-// planKrCount: box tiến độ KR cũ, giao diện đã bỏ — giữ khoá để máy còn chạy bản trước không lỗi.
+// planKrCount: box tiến độ KR cũ, queueGroupCount: số KR hiện trong Hàng chờ — giao diện đã bỏ cả hai,
+//   giữ khoá để máy còn chạy bản trước không lỗi. queueIdleKr (true/false): Hàng chờ hiện cả KR chưa có việc chờ.
 const PREF_RANGE = {planKrCount:[0,8,4], queueGroupCount:[1,8,4]};
 function prefNum(key){
   const [min, max, def] = PREF_RANGE[key];
@@ -1692,7 +1741,7 @@ function prefNum(key){
 }
 function defaultState(){
   // reviews/mistakes giữ lại cho tương thích file sao lưu & dữ liệu cũ (không còn giao diện).
-  return { activities:[], strategy:[], reviews:[], mistakes:[], morningStartTime:DEFAULT_MORNING_START, eveningEndTime:DEFAULT_EVENING_END, seeded:true, theme:'light', migrations:{}, prefs:{planKrCount:4, queueGroupCount:4} };
+  return { activities:[], strategy:[], reviews:[], mistakes:[], morningStartTime:DEFAULT_MORNING_START, eveningEndTime:DEFAULT_EVENING_END, seeded:true, theme:'light', migrations:{}, prefs:{planKrCount:4, queueGroupCount:4, queueIdleKr:false} };
 }
 // Tên giữ nguyên vì module đồng bộ gọi hàm này sau khi nhận dữ liệu từ mây.
 function migrateActivities(){
@@ -1771,12 +1820,14 @@ function undoLastChange(){
 }
 
 // ---------- Trạng thái giao diện riêng từng máy ----------
-// queueOpen: Hàng chờ đang mở hay thu gọn (mặc định thu gọn) · st: đang ở trang chủ hay sơ đồ của chiến lược nào
-let ui = {tab:'plan', queueOpen:false, queueAll:false, st:{view:'home', id:null}};
+// queueOpen: Hàng chờ đang mở hay thu gọn (mặc định thu gọn) · qFold: nhóm Milestone đang thu gọn trong Hàng chờ
+// · st: đang ở trang chủ hay sơ đồ của chiến lược nào
+let ui = {tab:'plan', queueOpen:false, qFold:{}, st:{view:'home', id:null}};
 function loadUI(){
   try{ ui = Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) || '{}')); }catch(e){}
   if(!ui.st || typeof ui.st !== 'object') ui.st = {view:'home', id:null};
-  delete ui.expanded; delete ui.zoom; delete ui.collapsed;      // của các bản trước
+  if(!ui.qFold || typeof ui.qFold !== 'object' || Array.isArray(ui.qFold)) ui.qFold = {};
+  delete ui.expanded; delete ui.zoom; delete ui.collapsed; delete ui.queueAll;      // của các bản trước
 }
 function saveUI(){ try{ localStorage.setItem(UI_KEY, JSON.stringify(ui)); }catch(e){} }
 let viewDate = todayStr();
@@ -4241,16 +4292,18 @@ function queueItems(){
   return state.activities.filter(a => !a.date && !isCompleted(a))
     .sort((a,b) => String(b.onHoldAt || b.createdAt || '').localeCompare(String(a.onHoldAt || a.createdAt || '')));
 }
-// KR đang chạy = còn việc chưa xong. Xong hết thì nhóm tự biến mất, chỉ có pop-up chúc mừng.
-// (Việc chờ gắn vào một mục không còn là KR sau khi đổi tầng vẫn có nhóm riêng.)
+// Mỗi dòng Hàng chờ là một KR đang có việc chờ. Cài đặt "Hàng chờ hiện cả KR chưa có việc chờ" (prefs.queueIdleKr)
+// thêm KR đã xếp lịch hết việc hoặc chưa có việc nào, để thêm việc ngay tại đó. KR xong hết việc thì tự biến mất,
+// chỉ có pop-up chúc mừng. (Việc chờ gắn vào một mục không còn là KR sau khi đổi tầng vẫn có dòng riêng.)
 function queueLanes(){
+  const idle = !!state.prefs?.queueIdleKr;
   beginProgressPass();
   const order = computeTreeOrder();
   const lanes = state.strategy.map(n => {
-    const open = linkedTasks(n.id).filter(a => !isCompleted(a));
+    const lvl = levelOf(n), tasks = linkedTasks(n.id), open = tasks.filter(a => !isCompleted(a));
     const wait = open.filter(a => !a.date).length;
-    if(!open.length || (levelOf(n) < MAX_LEVEL && !wait)) return null;
-    return {n, p:progressOf(n), wait, live:wait || open.some(a => a.date === viewDate) ? 1 : 0, due:dueInfo(n).date, order:order.get(n.id) ?? 1e9};
+    if(!wait && !(idle && lvl >= MAX_LEVEL && (open.length || !tasks.length))) return null;
+    return {n, lvl, p:progressOf(n), wait, live:wait || open.some(a => a.date === viewDate) ? 1 : 0, due:dueInfo(n).date, order:order.get(n.id) ?? 1e9};
   }).filter(Boolean);
   endProgressPass();
   // Ưu tiên: KR có việc chờ / việc trong ngày → ngày gần → tiến độ cao (sắp xong) → thứ tự trong cây.
@@ -4258,14 +4311,25 @@ function queueLanes(){
 }
 // Tên nhóm mà một việc chờ sẽ nằm vào.
 const queueGroupName = a => { const n = nodeById(a.krId); return n ? `nhóm “${clip(nodeName(n), 40)}”` : 'nhóm Khác'; };
-let laneFocus = null;   // KR của việc vừa đưa vào hàng chờ: nhóm này phải nhìn thấy được dù đang quá số nhóm cài đặt
-function pickLanes(all, limit){
-  if(ui.queueAll || all.length <= limit) return all;
-  const shown = all.slice(0, limit);
-  const want = laneFocus && !shown.some(x => x.n.id === laneFocus) ? all.find(x => x.n.id === laneFocus) : null;
-  if(want) shown[limit - 1] = want;
-  return shown;
+let laneFocus = null;   // KR (hoặc '' = Khác) của việc vừa đưa vào hàng chờ: mở nhóm chứa nó nếu đang thu gọn
+const OTHER_GRP = '__other';
+const Q_CHEV = '<svg class="qbox-chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+// Gom dòng theo Milestone cha. Mục không phải KR (việc gắn thẳng vào Milestone/Goal) đứng trong nhóm của chính nó.
+// Nhóm xếp theo dòng gấp nhất của nhóm (thứ tự ưu tiên của queueLanes); trong nhóm, KR theo thứ tự trên cây.
+function queueGroups(lanes){
+  const groups = new Map();
+  lanes.forEach(x => {
+    const g = x.lvl >= MAX_LEVEL ? nodeById(x.n.parentId) || x.n : x.n;
+    if(!groups.has(g.id)) groups.set(g.id, {g, rows:[]});
+    groups.get(g.id).rows.push(x);
+  });
+  const list = [...groups.values()];
+  list.forEach(gr => gr.rows.sort((a,b) => a.order - b.order));
+  // Nhóm còn việc chờ đứng trước; nhóm chỉ có KR đã xếp lịch hết (khi bật cài đặt) xuống cuối, giữ thứ tự ưu tiên.
+  const hasWait = gr => gr.rows.some(x => x.wait);
+  return [...list.filter(hasWait), ...list.filter(gr => !hasWait(gr))];
 }
+const qFolded = key => !!ui.qFold?.[key];
 function qchipHtml(a){
   return `<div class="qchip" data-id="${esc(a.id)}" title="${esc(taskTip(a))}">
     <span class="task-title">${esc(a.title)}</span>${taskQtyHtml(a)}${taskWhenHtml(a)}
@@ -4273,33 +4337,37 @@ function qchipHtml(a){
     <button type="button" class="qchip-go" data-q-go title="Xếp lịch nhanh: vào giờ trống sớm nhất của ${esc(planDayWord(viewDate))}" aria-label="Xếp lịch nhanh">⚡<span class="qchip-go-t"> Xếp lịch</span></button>
   </div>`;
 }
-function laneHtml(x, tasks){
-  const key = x ? x.n.id : '', name = x ? nodeName(x.n) : 'Khác';
-  const label = `Thêm việc vào “${name}”`;
-  const bar = x ? `<button type="button" class="qlane-bar" data-q-kr="${esc(key)}" title="${esc(nodeTip(x.n, x.p, levelOf(x.n)))}">
-      <span class="qlane-name">${esc(name)}</span><span class="qlane-num"><strong>${pctText(x.p.pct)}</strong><small>${x.p.done}/${x.p.tasks} việc</small></span>
-    </button>` : `<div class="qlane-bar is-other"><span class="qlane-name">Khác</span><span class="qlane-num"><small>${tasks.length} việc</small></span></div>`;
-  const add = `<button type="button" class="qlane-add" data-q-add="${esc(key)}" title="${esc(label)}" aria-label="${esc(label)}">＋</button>`;
-  const list = tasks.length ? tasks.map(qchipHtml).join('') : `<button type="button" class="qlane-none" data-q-add="${esc(key)}" title="${esc(label)}">＋ Thêm việc</button>`;
-  // --p đặt ở cả nhóm: thanh tiêu đề (điện thoại) và vạch dưới tiêu đề (máy tính) cùng dùng.
-  return `<div class="qlane${tasks.length ? '' : ' is-none'}${!x && !tasks.length ? ' is-spare' : ''}" data-lane="${esc(key)}"${x ? ` style="--p:${Math.min(100, x.p.pct).toFixed(1)}%"` : ''}>
-    <div class="qlane-head">${bar}${add}</div>
-    <div class="qlane-list">${list}</div>
-    <button type="button" class="qlane-nav prev" data-q-nav="-1" tabindex="-1" aria-label="Việc phía trước">‹</button>
-    <button type="button" class="qlane-nav next" data-q-nav="1" tabindex="-1" aria-label="Xem thêm việc">›</button>
+// Một Key Result = một dòng: tên + tiến độ (bấm để xem nhanh KR) · lưới việc chờ · ＋ thêm việc.
+function qrowHtml(x, tasks){
+  const id = x.n.id, name = nodeName(x.n), label = `Thêm việc vào “${name}”`, pct = Math.min(100, x.p.pct);
+  const empty = x.p.tasks ? 'Việc đã xếp lịch hết' : 'Chưa có việc';
+  return `<div class="qrow${tasks.length ? '' : ' is-idle'}" data-lane="${esc(id)}">
+    <button type="button" class="qrow-kr" data-q-kr="${esc(id)}" title="${esc(nodeTip(x.n, x.p, x.lvl))}">
+      <span class="qrow-name">${lvlChip(x.n, x.lvl, true)}<span class="nm">${esc(name)}</span></span>
+      <span class="qrow-prog"><i style="--p:${pct.toFixed(1)}%"></i>${x.p.done}/${x.p.tasks}${pct > 0 ? ` · ${pctText(x.p.pct)}` : ''}</span>
+    </button>
+    <div class="qrow-list">${tasks.length ? tasks.map(qchipHtml).join('') : `<span class="qrow-empty">${empty}</span>`}</div>
+    <button type="button" class="qlane-add qrow-add" data-q-add="${esc(id)}" title="${esc(label)}" aria-label="${esc(label)}">＋</button>
   </div>`;
 }
-// Hàng có nhiều việc hơn số ô nhìn thấy: bật mép mờ và nút ‹ › tương ứng.
-function laneScrollState(lane){
-  const list = lane.querySelector('.qlane-list');
-  if(!list) return;
-  const max = list.scrollWidth - list.clientWidth;
-  lane.classList.toggle('more-left', max > 2 && list.scrollLeft > 2);
-  lane.classList.toggle('more-right', max > 2 && list.scrollLeft < max - 2);
+function qgroupHtml(gr, tasksOf){
+  const g = gr.g, lvl = levelOf(g), up = lvl === 2 ? nodeById(g.parentId) : null, folded = qFolded(g.id);
+  const wait = gr.rows.reduce((s,x) => s + x.wait, 0), nKr = gr.rows.filter(x => x.lvl >= MAX_LEVEL).length;
+  const meta = [nKr ? `${nKr} KR` : '', `${wait} việc chờ`].filter(Boolean).join(' · ');
+  const tip = `${up ? nodeCode(up, 1) + ' › ' : ''}${nodeCode(g, lvl)}: ${nodeName(g)}\n${folded ? 'Bấm để mở nhóm' : 'Bấm để thu gọn nhóm'}`;
+  return `<section class="qgrp${folded ? ' is-folded' : ''}" data-grp="${esc(g.id)}">
+    <div class="qgrp-head"><button type="button" class="qgrp-fold" data-q-fold="${esc(g.id)}" aria-expanded="${!folded}" title="${esc(tip)}">${Q_CHEV}${up ? `<span class="qgrp-up">${esc(nodeCodeShort(up, 1))} ›</span>` : ''}${lvlChip(g, lvl, true)}<span class="qgrp-name">${esc(nodeName(g))}</span><span class="qgrp-meta">${esc(meta)}</span></button></div>
+    <div class="qgrp-body">${gr.rows.map(x => qrowHtml(x, tasksOf(x.n.id))).join('')}</div>
+  </section>`;
 }
-const syncLaneScroll = () => document.querySelectorAll('#queueLanes .qlane').forEach(laneScrollState);
-$('queueLanes').addEventListener('scroll', e => { const lane = e.target.closest?.('.qlane'); if(lane) laneScrollState(lane); }, true);
-window.addEventListener('resize', () => { if(ui.queueOpen && ui.tab === 'plan') syncLaneScroll(); });
+// Nhóm Khác luôn có mặt ở cuối: là chỗ ＋ thêm việc không gắn Key Result.
+function qotherHtml(tasks){
+  const folded = tasks.length && qFolded(OTHER_GRP);
+  return `<section class="qgrp is-other${folded ? ' is-folded' : ''}${tasks.length ? '' : ' is-none'}" data-grp="${OTHER_GRP}">
+    <div class="qgrp-head"><button type="button" class="qgrp-fold" data-q-fold="${OTHER_GRP}" aria-expanded="${!folded}" title="Việc chưa gắn Key Result">${Q_CHEV}<span class="qgrp-name">Khác</span><span class="qgrp-meta">${tasks.length} việc chờ</span></button><button type="button" class="qlane-add" data-q-add="" title="Thêm việc không gắn Key Result" aria-label="Thêm việc không gắn Key Result">＋</button></div>
+    ${tasks.length ? `<div class="qgrp-body"><div class="qrow-list">${tasks.map(qchipHtml).join('')}</div></div>` : ''}
+  </section>`;
+}
 function renderQueue(){
   const items = queueItems();
   $('queueCount').textContent = items.length;
@@ -4308,31 +4376,25 @@ function renderQueue(){
   $('queueToggle').setAttribute('aria-expanded', String(open));
   $('queueBody').hidden = !open;
   if(!open){ box.innerHTML = ''; return; }
-  const groups = new Map();
+  const byKr = new Map();
   items.forEach(a => {
     const k = a.krId && nodeById(a.krId) ? a.krId : '';
-    if(!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(a);
+    if(!byKr.has(k)) byKr.set(k, []);
+    byKr.get(k).push(a);
   });
-  const all = queueLanes();
-  const limit = prefNum('queueGroupCount');
-  const shown = pickLanes(all, limit);
-  const lanes = shown.map(x => ({x, tasks:groups.get(x.n.id) || []}));
-  // Nhóm Khác luôn có mặt ở cuối: là chỗ ＋ thêm việc không gắn Key Result (bản PC không còn ô ghi nhanh).
-  lanes.push({x:null, tasks:groups.get('') || []});
-  const n = lanes.filter(l => l.x || l.tasks.length).length;
-  box.classList.toggle('is-empty', !n);
-  // Mỗi nhóm một hàng ngang, các hàng dài bằng nhau; nhiều nhóm thì khoảng cách giữa các hàng khít lại.
-  box.dataset.density = n > 6 ? '2' : n ? '1' : '';
-  // Vẽ lại (tick việc, dữ liệu từ điện thoại về...) vẫn giữ nguyên chỗ đang cuộn ngang của từng hàng.
-  const scrolled = new Map([...box.querySelectorAll('.qlane[data-lane]')].map(l => [l.dataset.lane, l.querySelector('.qlane-list')?.scrollLeft || 0]).filter(([, x]) => x > 0));
-  box.innerHTML = lanes.map(l => laneHtml(l.x, l.tasks)).join('') + (n ? '' : '<div class="qbox-empty">Chưa có việc chờ</div>');
-  if(scrolled.size) box.querySelectorAll('.qlane[data-lane]').forEach(l => { const x = scrolled.get(l.dataset.lane); if(x) l.querySelector('.qlane-list').scrollLeft = x; });
-  syncLaneScroll();
-  const hidden = all.filter(x => !shown.includes(x));
-  const hiddenTasks = hidden.reduce((s,x) => s + x.wait, 0);
-  foot.hidden = !hidden.length && !(ui.queueAll && all.length > limit);
-  $('queueMore').textContent = hidden.length ? `＋ ${hidden.length} Key Result khác${hiddenTasks ? ` (${hiddenTasks} việc chờ)` : ''}` : 'Thu gọn';
+  const groups = queueGroups(queueLanes()), other = byKr.get('') || [];
+  if(laneFocus !== null){      // việc vừa đưa vào hàng chờ nằm trong nhóm đang thu gọn: mở nhóm đó ra
+    const key = laneFocus ? groups.find(gr => gr.rows.some(x => x.n.id === laneFocus))?.g.id : OTHER_GRP;
+    if(key && ui.qFold[key]){ delete ui.qFold[key]; saveUI(); }
+    laneFocus = null;
+  }
+  box.innerHTML = groups.map(gr => qgroupHtml(gr, id => byKr.get(id) || [])).join('') + qotherHtml(other);
+  // "Thu gọn hết" / "Mở hết" ở đầu khay (thay cho giới hạn số KR trước đây).
+  const keys = [...groups.map(gr => gr.g.id), ...(other.length ? [OTHER_GRP] : [])];
+  const anyOpen = keys.some(k => !qFolded(k));
+  foot.hidden = keys.length < 2;
+  $('queueMore').textContent = anyOpen ? 'Thu gọn hết' : 'Mở hết';
+  $('queueMore').dataset.all = anyOpen ? 'fold' : 'open';
 }
 $('queueForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -4348,12 +4410,17 @@ $('queueForm').addEventListener('submit', e => {
 });
 $('queue').addEventListener('click', e => {
   if(e.target.closest('#queueToggle')){ ui.queueOpen = !ui.queueOpen; saveUI(); renderQueue(); return; }
-  if(e.target.closest('#queueMore')){ ui.queueAll = !ui.queueAll; saveUI(); renderQueue(); return; }
-  const nav = e.target.closest('[data-q-nav]');
-  if(nav){
-    const list = nav.closest('.qlane')?.querySelector('.qlane-list');
-    if(list) list.scrollBy({left:Number(nav.dataset.qNav) * Math.max(160, list.clientWidth - 60), behavior:'smooth'});
-    return;
+  if(e.target.closest('#queueMore')){
+    const fold = $('queueMore').dataset.all === 'fold';
+    ui.qFold = {};
+    if(fold) $('queueLanes').querySelectorAll('.qgrp[data-grp]:not(.is-none)').forEach(s => { ui.qFold[s.dataset.grp] = true; });
+    saveUI(); renderQueue(); return;
+  }
+  const fold = e.target.closest('[data-q-fold]');
+  if(fold){
+    const k = fold.dataset.qFold;
+    if(ui.qFold[k]) delete ui.qFold[k]; else ui.qFold[k] = true;
+    saveUI(); renderQueue(); return;
   }
   const add = e.target.closest('[data-q-add]');
   if(add){ openTaskEditor({krId:add.dataset.qAdd || null, mode:'queue'}); return; }
@@ -4450,18 +4517,12 @@ function flashTask(id){
     c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
     return;
   }
-  if(a && !a.date && a.krId && !document.querySelector(`.qchip[data-id="${CSS.escape(id)}"]`)){ laneFocus = a.krId; renderQueue(); }
+  const chipEl = document.querySelector(`.qchip[data-id="${CSS.escape(id)}"]`);      // chưa vẽ, hoặc nằm trong nhóm đang thu gọn
+  if(a && !a.date && (!chipEl || chipEl.closest('.qgrp.is-folded'))){ laneFocus = a.krId && nodeById(a.krId) ? a.krId : ''; renderQueue(); }
   requestAnimationFrame(() => {
     const el = document.querySelector(`.task[data-id="${CSS.escape(id)}"], .qchip[data-id="${CSS.escape(id)}"]`);
     if(!el) return;
     el.classList.add('just-moved');
-    // Thẻ nằm khuất trong một hàng Hàng chờ đang cuộn ngang: cuộn hàng đó tới thẻ.
-    const list = el.closest('.qlane-list');
-    if(list){
-      const lr = list.getBoundingClientRect(), er = el.getBoundingClientRect(), pad = 8;
-      const dx = er.left < lr.left + pad ? er.left - lr.left - pad : er.right > lr.right - pad ? er.right - lr.right + pad : 0;
-      if(dx) list.scrollTo({left:list.scrollLeft + dx, behavior:'smooth'});
-    }
     el.scrollIntoView({block:'nearest', behavior:'smooth'});
     setTimeout(() => el.classList.remove('just-moved'), 1700);
   });
@@ -5383,6 +5444,7 @@ function renderSettings(){
   if(document.activeElement !== $('setMorning')) morningCombo.set(state.morningStartTime);
   if(document.activeElement !== $('setEvening')) eveningCombo.set(state.eveningEndTime);
   $('setDark').checked = state.theme === 'dark';
+  $('setQueueIdle').checked = !!state.prefs?.queueIdleKr;
   document.querySelectorAll('.stepper[data-pref]').forEach(st => {
     const key = st.dataset.pref, [min, max] = PREF_RANGE[key], v = prefNum(key);
     st.querySelector('output').textContent = v;
@@ -5390,6 +5452,12 @@ function renderSettings(){
     st.querySelector('[data-step="1"]').disabled = v >= max;
   });
 }
+$('setQueueIdle').addEventListener('change', e => {
+  state.prefs.queueIdleKr = e.target.checked;
+  save();
+  renderAll();
+  toast(e.target.checked ? 'Hàng chờ hiện cả KR chưa có việc chờ.' : 'Hàng chờ chỉ hiện KR đang có việc chờ.');
+});
 $('setDark').addEventListener('change', e => { state.theme = e.target.checked ? 'dark' : 'light'; save(); applyTheme(); });
 function applyTheme(){
   document.documentElement.dataset.theme = state.theme === 'dark' ? 'dark' : 'light';
