@@ -243,6 +243,9 @@ section[data-view].active{display:block;animation:fadein .2s ease}
 .set-row .combo{width:140px;flex:0 0 140px}
 .set-note{font-size:13px;color:var(--muted);margin-top:6px}
 .set-actions{display:flex;gap:10px;flex-wrap:wrap}
+.sync-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sync-row input,.sync-row code{flex:1 1 240px;width:auto;min-width:0;padding:8px 11px;font-size:13.5px}
+.sync-row code{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
 .switch{position:relative;width:46px;height:26px;flex:0 0 auto}
 .switch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0;z-index:1}
 .switch span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .15s}
@@ -1473,9 +1476,25 @@ textarea.smp-desc{width:calc(100% + 18px);margin:0 -9px;color:var(--muted)}
         <div class="card set-card">
           <h2>Dữ liệu</h2>
           <h3>Đồng bộ đám mây</h3>
-          <div class="set-actions">
-            <button type="button" class="btn btn-primary btn-sm" id="syncUpBtn" title="Đẩy bản trên máy này lên mây (thay bản trên mây)">☁️ Đồng bộ ngay</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="syncDownBtn" title="Lấy bản trên mây về, thay bản trên máy này">⬇️ Tải về máy</button>
+          <div id="syncOff" hidden>
+            <div class="sync-row">
+              <input type="text" id="syncCodeIn" placeholder="Dán mã từ máy khác" aria-label="Mã đồng bộ" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+              <button type="button" class="btn btn-ghost btn-sm" id="syncJoinBtn">Dùng mã này</button>
+              <button type="button" class="btn btn-primary btn-sm" id="syncNewBtn">Tạo mã mới</button>
+            </div>
+          </div>
+          <div id="syncOn" hidden>
+            <div class="sync-row">
+              <code id="syncCodeShow" aria-label="Mã đồng bộ"></code>
+              <button type="button" class="btn btn-ghost btn-sm" id="syncRevealBtn">Hiện</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="syncCopyBtn">Chép mã</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="syncLinkBtn" title="Mở link này trên máy khác là bật đồng bộ">Chép link</button>
+            </div>
+            <div class="set-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="syncUpBtn" title="Đẩy bản trên máy này lên mây (thay bản trên mây)">☁️ Đồng bộ ngay</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="syncDownBtn" title="Lấy bản trên mây về, thay bản trên máy này">⬇️ Tải về máy</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="syncLeaveBtn">Tắt trên máy này</button>
+            </div>
           </div>
           <p class="set-note" id="syncStatus">Chưa đồng bộ trong phiên này.</p>
           <h3>Sao lưu</h3>
@@ -1615,7 +1634,6 @@ const LS_KEY = 'onePercentOS_preview_dayparts_v2';
 const LEGACY_LS_KEY = 'onePercentOS_v1';
 const DEFAULT_MORNING_START = '07:00';
 const DEFAULT_EVENING_END = '00:00';
-window.__syncHadLocalDataAtBoot = Boolean(localStorage.getItem(LS_KEY) || localStorage.getItem(LEGACY_LS_KEY));
 const UI_KEY = 'vuoncam_ui_v1';            // trạng thái giao diện riêng từng máy, không đồng bộ
 const DRAFT_KEY = 'vuoncam_task_draft_v1'; // bản nháp form công việc (chống mất chữ khi lỡ tay / trang tải lại)
 
@@ -5577,8 +5595,9 @@ restoreDraft();
 <script type="module">
 /* =====================================================
    CLOUD SYNC (Firebase Realtime Database)
-   Bước 1: Dán firebaseConfig của bạn vào bên dưới
-   Bước 2: Đổi SYNC_ID thành một chuỗi bí mật của riêng bạn
+   Mã đồng bộ KHÔNG ghi trong file này vì repo công khai: ai có mã là xem và sửa được dữ liệu.
+   Mã tạo trong Cài đặt › Dữ liệu, chỉ lưu trên từng máy; máy khác dán mã hoặc mở link #dong-bo=<mã>.
+   Rules của Firebase chỉ cho đọc/ghi sync/<mã> khi mã bắt đầu bằng "vuoncam-" và đủ dài.
    ===================================================== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
@@ -5595,8 +5614,14 @@ const firebaseConfig = {
 };
 // ⬆️⬆️⬆️ HẾT PHẦN CẦN DÁN ⬆️⬆️⬆️
 
-// Đổi thành chuỗi bí mật của riêng bạn (như mật khẩu, khó đoán)
-const SYNC_ID = "dung-le-da-poet-x9k2";
+const SYNC_KEY = 'vuoncam_sync_v1';
+const SYNC_RE = /^vuoncam-[a-z0-9-]{16,56}$/;
+let syncCode = localStorage.getItem(SYNC_KEY) || '';
+if(!SYNC_RE.test(syncCode)) syncCode = '';
+function newSyncCode(){
+  const chars = 'abcdefghijkmnpqrstuvwxyz23456789', v = crypto.getRandomValues(new Uint32Array(20));   // 32 ký tự, 100 bit
+  return 'vuoncam-' + Array.from(v, x => chars[x % 32]).join('').match(/.{4}/g).join('-');
+}
 
 const CONFIG_OK = !firebaseConfig.apiKey.startsWith("DAN_");
 let db = null;
@@ -5619,7 +5644,7 @@ function fmtSyncTime(value){
 
 // Firebase trả về mã lỗi thô ("PERMISSION_DENIED: Permission denied") không nói
 // được phải làm gì. Dịch các lỗi hay gặp thành hướng dẫn xử lý cụ thể.
-const RULES_HINT = 'Firebase từ chối truy cập (PERMISSION_DENIED). Gần như luôn là do Rules của Realtime Database đã hết hạn (rules thử nghiệm chỉ sống 30 ngày). Mở Firebase Console \u2192 Realtime Database \u2192 tab Rules, cấp quyền cho nhánh "sync", rồi tải lại trang.';
+const RULES_HINT = 'Firebase từ chối truy cập (PERMISSION_DENIED). Mở Firebase Console \u2192 Realtime Database \u2192 tab Rules, kiểm tra nhánh "sync" còn cho phép mã bắt đầu bằng "vuoncam-", rồi tải lại trang.';
 function explainSyncError(e){
   const msg = (e && (e.message || e.code)) ? String(e.message || e.code) : String(e || '');
   if(/permission[_ ]denied/i.test(msg)) return RULES_HINT;
@@ -5628,7 +5653,7 @@ function explainSyncError(e){
 }
 function shortSyncError(e){
   const msg = (e && (e.message || e.code)) ? String(e.message || e.code) : String(e || '');
-  if(/permission[_ ]denied/i.test(msg)) return 'Firebase chặn truy cập \u2014 Rules đã hết hạn. Xem hướng dẫn ở dòng trạng thái bên dưới.';
+  if(/permission[_ ]denied/i.test(msg)) return 'Firebase chặn truy cập. Xem hướng dẫn ở dòng trạng thái bên dưới.';
   return 'Lỗi đồng bộ. Kiểm tra mạng hoặc Rules trên Firebase.';
 }
 
@@ -5670,9 +5695,10 @@ let remoteRefreshQueued = false;
 let realtimeReady = false;
 let initialCloudCheckComplete = false;
 let syncConflict = false;
-const liveRef = db ? ref(db, 'sync/' + SYNC_ID) : null;
+const liveRef = db && syncCode ? ref(db, 'sync/' + syncCode) : null;
 
 function localStateSnapshot(){ return JSON.stringify(state); }
+const hasOwnData = () => state.activities.length > 0 || state.strategy.length > 0;
 
 function applyCloudState(cloud, {announce=true, force=false}={}){
   if(!cloud || !cloud.state) return false;
@@ -5840,6 +5866,112 @@ document.getElementById('syncDownBtn').addEventListener('click', async () => {
   }
 });
 
+// ----- Mã đồng bộ: tạo, dán, chép, tắt. Đổi mã xong thì tải lại trang vì kênh realtime gắn với mã từ lúc mở trang. -----
+const el = id => document.getElementById(id);
+const maskedCode = () => 'vuoncam-••••-••••-' + syncCode.slice(-4);
+function showSyncBox(){
+  el('syncOff').hidden = !!syncCode;
+  el('syncOn').hidden = !syncCode;
+  el('syncCodeShow').textContent = syncCode ? maskedCode() : '';
+  if(!syncCode) setStatus('Đang tắt trên máy này.');
+}
+function useSyncCode(code, {known=0, dirty=false}={}){
+  try{
+    if(code) localStorage.setItem(SYNC_KEY, code); else localStorage.removeItem(SYNC_KEY);
+    setKnownStamp(known);
+    setLocalDirty(dirty);
+  }catch(e){ toast('Trình duyệt đang chặn lưu dữ liệu nên chưa đổi được mã.'); return; }
+  location.reload();
+}
+function copySync(text, done){
+  const fallback = () => {
+    const t = document.createElement('textarea');
+    t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.appendChild(t); t.select();
+    let ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){}
+    t.remove();
+    toast(ok ? done : 'Trình duyệt không cho chép. Bấm “Hiện” rồi tự chép.');
+  };
+  if(navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => toast(done), fallback); else fallback();
+}
+// Nhận cả mã lẫn link có #dong-bo=
+const cleanSyncCode = v => String(v || '').trim().replace(/^.*#dong-bo=/, '').trim().toLowerCase();
+let joining = false;
+async function joinSync(raw){
+  const code = cleanSyncCode(raw);
+  if(!SYNC_RE.test(code)){ toast('Mã chưa đúng. Chép lại nguyên vẹn từ máy kia.'); return; }
+  if(code === syncCode){ toast('Máy này đang dùng mã đó rồi.'); return; }
+  if(joining || !requireConfig()) return;
+  joining = true;
+  const before = statusEl.textContent;
+  setStatus('⏳ Đang kiểm tra mã…');
+  try{
+    const wait = new Promise((_, no) => setTimeout(() => no(new Error('network')), 12000));
+    const snap = await Promise.race([get(ref(db, 'sync/' + code)), wait]);
+    const cloud = snap.exists() ? snap.val() : null;
+    // Mã gõ sai thì báo, không lặng lẽ mở một kho mới.
+    if(!cloud?.state){ setStatus(before); toast('Không có dữ liệu ở mã này. Kiểm tra lại mã.'); return; }
+    if(cloud.state !== localStateSnapshot() && hasOwnData()){
+      let n = 0;
+      try{ n = (JSON.parse(cloud.state).activities || []).length; }catch(e){}
+      const takeCloud = await askConfirm({
+        title:'Lấy dữ liệu trên mây về máy này?',
+        text:`Trên mây có ${n} việc, lưu lúc ${fmtSyncTime(cloud.updatedAt)}. Máy này có ${state.activities.length} việc và sẽ được thay bằng bản trên mây.`,
+        yes:'Lấy bản trên mây', no:'Để sau'
+      });
+      // Để sau: chưa bật gì cả, dữ liệu hai bên giữ nguyên.
+      if(!takeCloud){ setStatus(before); return; }
+    }
+    if(!applyCloudState(cloud, {announce:false, force:true}) && cloud.state !== localStateSnapshot()) return;
+    useSyncCode(code, {known:Number(cloud.stamp) || 0});
+  }catch(e){
+    setStatus('❌ Chưa bật được: ' + explainSyncError(e));
+    toast('Chưa bật được đồng bộ. Kiểm tra mạng rồi thử lại.');
+  }finally{ joining = false; }
+}
+el('syncJoinBtn').addEventListener('click', () => joinSync(el('syncCodeIn').value));
+el('syncCodeIn').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); joinSync(e.target.value); } });
+el('syncNewBtn').addEventListener('click', () => {
+  if(!requireConfig()) return;
+  sessionStorage.setItem('vuoncam_sync_new', '1');
+  useSyncCode(newSyncCode(), {dirty:true});   // kho mới còn trống: mở lại trang là gửi bản trên máy này lên
+});
+el('syncRevealBtn').addEventListener('click', () => {
+  const show = el('syncCodeShow').textContent !== syncCode;
+  el('syncCodeShow').textContent = show ? syncCode : maskedCode();
+  el('syncRevealBtn').textContent = show ? 'Ẩn' : 'Hiện';
+});
+el('syncCopyBtn').addEventListener('click', () => copySync(syncCode, 'Đã chép mã đồng bộ.'));
+el('syncLinkBtn').addEventListener('click', () => copySync(location.origin + location.pathname + '#dong-bo=' + syncCode, 'Đã chép link. Mở link này trên máy khác.'));
+el('syncLeaveBtn').addEventListener('click', async () => {
+  const ok = await askConfirm({title:'Tắt đồng bộ trên máy này?', text:'Dữ liệu trên máy và trên mây vẫn còn. Muốn bật lại phải có mã, hãy chép mã ra trước.', yes:'Tắt', danger:true});
+  if(ok) useSyncCode('');
+});
+async function joinFromLink(){
+  const m = /^#dong-bo=(.+)$/.exec(location.hash);
+  if(!m) return;
+  history.replaceState(null, '', location.pathname + location.search);   // không để mã nằm lại trên thanh địa chỉ
+  const code = cleanSyncCode(m[1]);
+  if(SYNC_RE.test(code) && code !== syncCode){
+    const ok = await askConfirm({title: syncCode ? 'Đổi sang mã đồng bộ khác?' : 'Bật đồng bộ trên máy này?', text:'Chỉ bật nếu link này là của bạn.', yes: syncCode ? 'Đổi mã' : 'Bật đồng bộ'});
+    if(!ok) return;
+  }
+  joinSync(code);
+}
+showSyncBox();
+if(syncCode && sessionStorage.getItem('vuoncam_sync_new')){
+  sessionStorage.removeItem('vuoncam_sync_new');
+  el('syncRevealBtn').click();
+  toast('Đã tạo mã. Chép mã hoặc link sang máy kia.');
+}else if(!syncCode && knownStamp > 0 && !location.hash.startsWith('#dong-bo=')){
+  // Máy từng đồng bộ bằng mã cũ: nhắc một lần mỗi khi mở app cho tới khi có mã mới.
+  toast('Đồng bộ đang tắt trên máy này.', {action:'Nhập mã', onAction:() => go('settings')});
+}
+joinFromLink();
+window.addEventListener('hashchange', joinFromLink);
+window.addEventListener('storage', e => { if(e.key === SYNC_KEY) location.reload(); });   // tab khác vừa đổi mã
+
 // True realtime pull: every browser/device subscribes to the same Firebase path.
 // Foreign writes are applied automatically, including while the user is on mobile.
 if(db && liveRef){
@@ -5852,7 +5984,7 @@ if(db && liveRef){
     }
     initialCloudCheckComplete = true;
     if(!snap.exists()){
-      if((localDirty || window.__syncHadLocalDataAtBoot) && !syncConflict) pushImmediately();
+      if((localDirty || hasOwnData()) && !syncConflict) pushImmediately();
       return;
     }
     const cloud = snap.val();
@@ -5861,7 +5993,7 @@ if(db && liveRef){
     // Chỉ thiết bị chưa từng đồng bộ mới cần hỏi khi cả máy và mây đều có dữ liệu.
     // Thiết bị đã đồng bộ và không có thay đổi chờ gửi phải tự nhận bản mới từ mây.
     if(firstSnapshot && cloud.state !== localStateSnapshot()
-       && knownStamp === 0 && window.__syncHadLocalDataAtBoot){
+       && knownStamp === 0 && hasOwnData()){
       syncConflict = true;
       setStatus('⚠️ Dữ liệu trên máy và trên mây khác nhau. Chọn "Đồng bộ ngay" để giữ bản trên máy, hoặc "Tải về máy" để lấy bản trên mây.');
       return;
